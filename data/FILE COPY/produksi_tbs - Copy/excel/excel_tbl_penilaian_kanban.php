@@ -1,0 +1,533 @@
+<?php
+include '../../conn.php';
+include '../../comp_ip.php';
+include '../../fungsi_new.php';
+$time_sekarang = time();
+
+if (isset($_GET['ep']) == '') {
+	$ep = '';
+} else {
+	$ep = $_GET['ep'];
+}
+if ($ep == 1) {
+	$tt = '.';
+	$km = ',';
+} elseif ($ep == 2) {
+	$tt = '.';
+	$km = '.';
+}
+if (isset($_GET['pu']) == '') {
+	$pu = 'BGA';
+} else {
+	$pu = $_GET['pu'];
+}
+
+if (!isset($_GET['pi']) || $_GET['pi'] == '') {
+	$pi = date("d-m-Y", strtotime("-1 days", $time_sekarang));
+} else {
+	$pi = $_GET['pi'];
+}
+if (!isset($_GET['pl']) || $_GET['pl'] == '') {
+	$pl = date("d-m-Y", strtotime("-2 days", $time_sekarang));
+} else {
+	$pl = $_GET['pl'];
+}
+if ($pi == '') {
+	$pi = date("d-m-Y", strtotime("-1 days", $time_sekarang));
+} else {
+	$pi = date("d-m-Y", strtotime($pi));
+}
+if ($pl == '') {
+	$pl = date("d-m-Y", strtotime("-2 days", $time_sekarang));
+} else {
+	$pl = date("d-m-Y", strtotime($pl));
+}
+
+$w0 = substr($pi, 0, 2);
+$w1 = substr($pl, 0, 2);
+$xb0 = substr($pi, 3, 2);
+$xb1 = substr($pl, 3, 2);
+$thn1 = substr($pi, 6, 4);
+$thn2 = $thn1 - 1; //$thn2 = substr($pl,0,4);
+if (substr($w0, 0, 1) == 0) {
+	$ptg1 = 'tgl' . substr($w0, 1);
+} else {
+	$ptg1 = 'tgl' . $w0;
+}
+if (substr($w1, 0, 1) == 0) {
+	$ptg2 = 'tgl' . substr($w1, 1);
+} else {
+	$ptg2 = 'tgl' . $w1;
+}
+if (substr($xb0, 0, 1) == 0) {
+	$bln1 = substr($xb0, 1);
+} else {
+	$bln1 = $xb0;
+}
+$pta = str_replace("tgl", "", $ptg1);
+$bln2 = $bln1 - 1;
+$tsdhi = sdhi($w0);
+$bi = 'b' . $bln1;
+$bl = 'b' . $bln2;
+$sbl = sdbl($bln1);
+if ($bln1 == 10) {
+	$bln_text = 'OKTOBER';
+} elseif ($bln1 == 11) {
+	$bln_text = 'NOVEMBER';
+} elseif ($bln1 == 12) {
+	$bln_text = 'DESEMBER';
+} else {
+	$bln_text = bulan_angka($bln1);
+}
+$bb = array('JAN', 'FEB', 'MAR', 'APR', 'MEI', 'JUN', 'JUL', 'AGT', 'SEP', 'OKT', 'NOV', 'DES');
+if ($w0 <= 10) {
+	$wa = 1;
+	$wb = 10;
+} else {
+	$wa = 1;
+	$wb = $w0;
+}
+
+$ril = $thn1 . '-' . $xb0 . '-' . $w0;
+$jam_detail = array();
+for ($ms = 1; $ms <= 17; $ms++) {
+	if ($ms == 1) {
+		$jama = 0;
+		$jamb = 7;
+		$shw = '< <br>' . $jamb . ':00';
+	} elseif ($ms == 2) {
+		$jama = 7;
+		$jamb = 8;
+		$shw = $jama . ':00<br>' . $jamb . ':00';
+	} elseif ($ms == 3) {
+		$jama = 8;
+		$jamb = 9;
+		$shw = $jama . ':00<br>' . $jamb . ':00';
+	} elseif ($ms == 4) {
+		$jama = 9;
+		$jamb = 10;
+		$shw = $jama . ':00<br>' . $jamb . ':00';
+	} elseif ($ms == 5) {
+		$jama = 10;
+		$jamb = 11;
+		$shw = $jama . ':00<br>' . $jamb . ':00';
+	} elseif ($ms == 6) {
+		$jama = 11;
+		$jamb = 12;
+		$shw = $jama . ':00<br>' . $jamb . ':00';
+	} elseif ($ms == 7) {
+		$jama = 12;
+		$jamb = 13;
+		$shw = $jama . ':00<br>' . $jamb . ':00';
+	} elseif ($ms == 8) {
+		$jama = 13;
+		$jamb = 14;
+		$shw = $jama . ':00<br>' . $jamb . ':00';
+	} elseif ($ms == 9) {
+		$jama = 14;
+		$jamb = 15;
+		$shw = $jama . ':00<br>' . $jamb . ':00';
+	} elseif ($ms == 10) {
+		$jama = 15;
+		$jamb = 16;
+		$shw = $jama . ':00<br>' . $jamb . ':00';
+	} elseif ($ms == 11) {
+		$jama = 16;
+		$jamb = 17;
+		$shw = $jama . ':00<br>' . $jamb . ':00';
+	} elseif ($ms == 12) {
+		$jama = 17;
+		$jamb = 18;
+		$shw = $jama . ':00<br>' . $jamb . ':00';
+	} elseif ($ms == 13) {
+		$jama = 18;
+		$jamb = 19;
+		$shw = $jama . ':00<br>' . $jamb . ':00';
+	} elseif ($ms == 14) {
+		$jama = 19;
+		$jamb = 20;
+		$shw = $jama . ':00<br>' . $jamb . ':00';
+	} elseif ($ms == 15) {
+		$jama = 20;
+		$jamb = 21;
+		$shw = $jama . ':00<br>' . $jamb . ':00';
+	} elseif ($ms == 16) {
+		$jama = 21;
+		$jamb = 22;
+		$shw = $jama . ':00<br>' . $jamb . ':00';
+	} elseif ($ms == 17) {
+		$jama = 22;
+		$jamb = 24;
+		$shw = $jama . ':00<br>' . $jamb . ':00';
+	}
+
+	array_push($jam_detail, array('jama' => "$jama", 'jamb' => "$jamb", "ril" => "$ril", 'shw' => $shw));
+}
+$poin = [20, 15, 15, 10, 10, 10, 10, 5, 5, 0, 100];
+$tanggal_format = string_tgl_indo($pi);
+header("Content-type: application/vnd-ms-excel");
+header("Content-Disposition: attachment; filename=skor_kanban_sistem.xls");
+?>
+<!-- <h1>PENERIMAAN TBS HARIAN MILL</h1>
+Periode : <?php echo $bln_text . ' ' . $thn1; ?>
+<br>
+Tanggal : <?php echo $pi; ?>
+<br> -->
+<div style="color:white;background-color:#0f8a88;color:black;text-align:center;font-weight:bold">
+	<h2 style="letter-spacing: 5px;padding-top:5px">TABEL SKOR KANBAN SISTEM - <?= strtoupper($tanggal_format) ?></h2>
+</div>
+<table cellpadding="0" cellspacing="0" border="1" class="display" id="example">
+	<thead class="bg-info">
+		<tr class="text-white" style="color:white;background-color:#0f8a88;border: 1px solid black">
+			<th class="text-white subject" style="color:white;background-color:#0f8a88;position:sticky;left:0;z-index:3;vertical-align:middle;text-align:center" rowspan="3">UNIT</th>
+
+			<th class="text-white jarak" style="color:white;background-color:#0f8a88;vertical-align:middle;text-align:center;" rowspan="3">JARAK <br>RATA2 <br> PKS</th>
+			<th class="text-white" style="color:white;background-color:#0f8a88;vertical-align:middle;text-align:center;" rowspan="2">URAIAN</th>
+			<th class="text-white" style="color:white;background-color:#0f8a88;vertical-align:middle;text-align:center;" rowspan="2">SAT</th>
+			<th class="text-white" style="color:white;background-color:#0f8a88;vertical-align:middle;text-align:center;" colspan="17">POIN & KOMPOSISI PENERIMAAN TBS DI PKS PER JAM</th>
+			<th class="text-white" style="background-color:#0f8a88;vertical-align:middle;text-align:center;color:white" rowspan="2">TOTAL</th>
+		<tr>
+			<?php
+			$n = 0;
+			foreach ($jam_detail as $key => $val) {
+
+				$n++;
+				if ($n > 13) {
+					$wn = 'red';
+				} else {
+					$wn = 'white';
+				}
+				echo '<th style="background-color:#15bdba;vertical-align:middle;color:' . $wn . ';text-align:center;" >' . $val['shw'] . '</th>';
+			}
+			?>
+
+		<tr>
+			<th style="background-color:#8ededa;vertical-align:middle;text-align:center;font-style:italic">BOBOT</th>
+			<th style="background-color:#8ededa;vertical-align:middle;text-align:center;font-style:italic">POIN</th>
+			<?php
+			foreach ($poin as $key => $val) {
+				if ($key == 0) {
+					$colspan = 4;
+					$text = 'black';
+				} elseif ($key == 10) {
+					$colspan = 4;
+					$text = 'red';
+				} else {
+					$colspan = 1;
+					$text = 'black';
+				}
+
+				$label = ($key == 10) ? 'Poin Pengurang' : $val . '.00';
+
+				echo '<th colspan="' . $colspan . '" style="background-color:#8ededa;color:' . $text . ';vertical-align:middle;text-align:center;font-style:italic">' . $label . '</th>';
+			}
+			?>
+			<th style="background-color:#8ededa;vertical-align:middle;text-align:center;font-style:italic">100</th>
+		</tr>
+	</thead>
+	<tbody>
+		<?php
+		$no = 0;
+		$tgl = [];
+		foreach ($jam_detail as $r) {
+			$tgl[] = ['jama' => $r['jama'], 'jamb' => $r['jamb'], 'ril' => $r['ril']];
+		}
+		$date = "(hour(dateout) >= '" . $jam_detail[0]['jama'] . "' AND hour(dateout) < '" . $jam_detail[16]['jamb'] . "' AND left(dateout, 10) = '" . $jam_detail[0]['ril'] . "')";
+
+		$tahun_sekarang = date('Y');
+		$data_reg = get_estate($pu);
+		$rg = $data_reg['data_region'];
+		$where = $data_reg['where'];
+		$field = field('Estate');
+		$field_btech = $field['field_btech'];
+		$field_harian = $field['hari'];
+		$field_bulanan = $field['bulan'];
+		$field_kom_kanban = $field['kom_kanban'];
+		$periode = 'CW1';
+
+
+		$tbl_kom_kanban = mysqli_query($conn_master, "SELECT $field_kom_kanban FROM master_data.master_unit_usaha a INNER JOIN kanban.komitmen_kanban_sistem b ON LEFT(a.nama_unit, 4) = b.estate AND RIGHT(a.nama_unit, 1) = b.divisi WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND b.tahun='$thn1' AND b.periode='$periode' AND $where");
+
+		$tbl_taksasi = mysqli_query($conn, "SELECT b.tanggal_transaksi, a.nama_provinsi as id_lokasi,a.cluster_region,a.class,a.nama_region as id_region,a.kelompok,a.status as status_region, b.estate, b.divisi, b.produksi  FROM master_data.master_unit_usaha a INNER JOIN oss.db_taksasi_panen b ON b.divisi = a.nama_unit WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND MONTH(b.tanggal_transaksi) = '$bln1' AND YEAR(b.tanggal_transaksi) = '$thn1'");
+
+		$get_mill_list = mysqli_query($conn, "SELECT $field_btech FROM master_data.master_unit_usaha a INNER JOIN doc_dashboard.db_produksi_btec b ON b.estate = a.nama_unit WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND $date ORDER BY b.estate");
+
+
+		$data = [];
+		foreach ($rg as $key => $tp) {
+			$data[$key] = ['unit' => $tp['nama_region']];
+			$unit = $tp['nama_region'];
+			$tgl_hi = $thn1 . '-' . $xb0 . '-' . $w0;
+			$kanban = get_sum_hi_mill_var('target_harian', $tbl_kom_kanban, $unit);
+			$jarak_pks = get_sum_hi_mill_var_avg('jarak_pks', $tbl_kom_kanban, $unit);
+			// if (substr($unit, 3, 1) == 'E') {
+			$get_taksasi = get_tgpn_oss2($tbl_taksasi, $tgl_hi, $unit, 'produksi');
+			// } else {
+			//   $get_taksasi = 0;
+			//   if ($unit == 'BGA' || (substr($unit, 0, 3) == 'KAL' || substr($unit, 0, 3) == 'RIA')) {
+			//     $get_taksasi = get_tgpn_oss2($tbl_taksasi, $tgl_hi, $unit, 'produksi');
+			//   } else {
+			//     foreach ($group as $x => $row) {
+			//       if ($row['mill'] == $unit) {
+			//         foreach ($row['data_estate'] as $y => $row2) {
+			//           $hasil = get_tgpn_oss2($tbl_taksasi, $tgl_hi, $row2['estate'], 'produksi');
+			//           $get_taksasi += $hasil;
+			//         }
+			//       }
+			//     }
+			//   }
+			// }
+			$taksasi = pembagian($get_taksasi, 1000);
+			$data[$key] += [
+				'jarak_pks' => $jarak_pks,
+			];
+
+
+			$total_target = 0;
+			$total = 0;
+			$total_rit = 0;
+			$prsn1 = 0;
+			$prsn2 = 0;
+			$prsn3 = 0;
+			$prsn4 = 0;
+			foreach ($tgl as $kunci => $r) {
+				$hasil = get_komit_kanban($r['jamb'], $tbl_kom_kanban, $unit);
+				$total += $hasil['ton_intn'];
+			}
+			foreach ($tgl as $kunci => $r) {
+				$hasil = get_komit_kanban($r['jamb'], $tbl_kom_kanban, $unit);
+				$target_jam = $hasil['ton_intn'];
+				$prsn = bagi_kali_2v_100($target_jam, $total);
+
+				if ($taksasi == 0 || $prsn == 0) {
+					$taks = 0;
+				} else {
+					$taks = ($taksasi * $prsn) / 100;
+				}
+				$total_target += $taks;
+
+				$data[$key]['total_target'] = $total_target;
+				$data[$key]['detail_target'][$kunci]['target_jam'] = $taks;
+			}
+
+
+
+			// AKTUAL
+			$total_actual = 0;
+			$total_rit = 0;
+			$prsn1 = 0;
+			$prsn2 = 0;
+			$prsn3 = 0;
+			$prsn4 = 0;
+
+			foreach ($tgl as $kunci => $r) {
+				$hasil = get_btec_estate_mill_v3($r['ril'], $r['jama'], $r['jamb'], $get_mill_list, $unit);
+				$act_jam = $hasil['ton_intn'];
+				$rit = $hasil['rit_intn'];
+
+				$total_actual += $hasil['ton_intn'];  // * 1000;
+				$total_rit += $hasil['rit_intn'];
+
+				$data[$key]['total_actual'] = $total_actual;
+				$data[$key]['total_rit'] = $total_rit;
+				$data[$key]['detail_aktual'][$kunci]['act_jam'] = $act_jam;
+				$data[$key]['detail_aktual'][$kunci]['rit'] = $rit;
+			}
+
+
+			$sumAct = 0;
+			$sumTarget = 0;
+			$count_tgl = count($tgl);
+			// var_dump($count_tgl);
+			foreach ($tgl as $kunci => $r) {
+				$act_jam = $data[$key]['detail_aktual'][$kunci]['act_jam'];
+				$target_jam = $data[$key]['detail_target'][$kunci]['target_jam'];
+
+				$act_total = $data[$key]['total_actual'];
+				$target_total = $data[$key]['total_target'];
+
+				$total_var = bagi_kali_2v_100($act_total, $target_total);
+				if ($kunci <= 3) {
+					$sumAct += $act_jam;
+					$sumTarget += $target_jam;
+				} elseif ($kunci > 13) {
+					$sumAct += $act_jam;
+					$sumTarget += $target_jam;
+				} else {
+					$sumAct = $act_jam;
+					$sumTarget = $target_jam;
+				}
+
+				$data[$key]['total_var'] = $total_var;
+				if ($kunci == 3) {
+					$var_jam = bagi_kali_2v_100($sumAct, $sumTarget);
+					$data[$key]['detail_var'][$kunci - 3]['var_jam'] = $var_jam;
+				} elseif ($kunci == 16) {
+					$var_jam = bagi_kali_2v_100($sumAct, $act_total);
+					$data[$key]['detail_var'][$kunci - 6]['var_jam'] = $var_jam;
+				} elseif ($kunci > 3 && $kunci < 13) {
+					$var_jam = bagi_kali_2v_100($sumAct, $sumTarget);
+					$data[$key]['detail_var'][$kunci - 3]['var_jam'] = $var_jam;
+				}
+			}
+
+
+			$style = strukturColor($key, $unit, $pu, 'bold');
+			$bb = $style['bb'];
+			$tebal = $style['tebal'];
+			// $data[$key]['bgr'] = $bb;
+			$data[$key]['bold'] = $tebal;
+		}
+
+		foreach ($data as $key => $row) {
+		?>
+			<tr style="border: 1px solid black">
+
+				<!-- TARGET -->
+				<td rowspan="5" class="td1" style="position:sticky;left:0;z-index:2;vertical-align:middle;text-align:center; background-color:<?= $row['bgr'] ?>;font-weight:<?= $row['bold'] ?>"><?= uk($row['unit']) ?></td>
+
+				<td rowspan="5" class="td3" style="vertical-align:middle;text-align:center; background-color:<?= $row['bgr'] ?>;font-weight:<?= $row['bold'] ?>"><?= $row['jarak_pks'] == 0 ? '' : number_format($row['jarak_pks'], 0, ',', '.'); ?></td>
+
+				<td class="td" style="vertical-align:middle;text-align:center;background-color:<?= $row['bgr'] ?>">Target</td>
+				<td class="td" style="vertical-align:middle;text-align:center;background-color:<?= $row['bgr'] ?>">Ton</td>
+				<?php $n = 0;
+				foreach ($row['detail_target'] as $y) {
+					$n++;
+					if ($n > 13) {
+						$wn = 'red';
+					} else {
+						$wn = 'black';
+					} ?>
+					<td class="td" style="vertical-align:middle;text-align:right;color:<?= $wn ?>;background-color:<?= $row['bgr'] ?>"><?= $y['target_jam'] == 0 ? '' : number_format($y['target_jam'], 0, ',', '.'); ?></td>
+				<?php
+				} ?>
+				<td class="td" style="vertical-align:middle;text-align:right;background-color:<?= $row['bgr'] ?>;font-weight:bold">
+					<?= $row['total_target'] == 0 ? '' : number_format($row['total_target'], 0, ',', '.'); ?></td>
+
+
+				<!-- AKTUAL TON -->
+			<tr>
+				<td rowspan="2" class="td" style="left:0;z-index:2;vertical-align:middle;text-align:center;background-color:<?= $row['bgr'] ?>">Aktual</td>
+				<td class="td" style="vertical-align:middle;text-align:center;background-color:<?= $row['bgr'] ?>">Ton</td>
+				<?php $n = 0;
+				foreach ($row['detail_aktual'] as $y) {
+					$n++;
+					if ($n > 13) {
+						$wn = 'red';
+					} else {
+						$wn = 'black';
+					} ?>
+					<td class="td" style="vertical-align:middle;text-align:right;color:<?= $wn ?>;background-color:<?= $row['bgr'] ?>"><?= $y['act_jam'] == 0 ? '' : number_format($y['act_jam'], 0, ',', '.'); ?></td>
+				<?php
+				} ?>
+				<td class="td" style="vertical-align:middle;text-align:right;background-color:<?= $row['bgr'] ?>;font-weight:bold">
+					<?= $row['total_actual'] == 0 ? '' : number_format($row['total_actual'], 0, ',', '.'); ?></td>
+			</tr>
+
+			<!-- AKTUAL RIT -->
+			<tr>
+				<td class="td" style="vertical-align:middle;text-align:center;background-color:<?= $row['bgr'] ?>">Rit</td>
+				<?php $n = 0;
+				foreach ($row['detail_aktual'] as $y) {
+					$n++;
+					if ($n > 13) {
+						$wn = 'red';
+					} else {
+						$wn = 'black';
+					} ?>
+					<td class="td" style="vertical-align:middle;text-align:right;color:<?= $wn ?>;background-color:<?= $row['bgr'] ?>"><?= $y['rit'] == 0 ? '' : number_format($y['rit'], 0, ',', '.'); ?></td>
+				<?php
+				} ?>
+				<td class="td" style="vertical-align:middle;text-align:right;background-color:<?= $row['bgr'] ?>;font-weight:bold">
+					<?= $row['total_rit'] == 0 ? '' : number_format($row['total_rit'], 0, ',', '.'); ?></td>
+			</tr>
+			<!-- PENCAPAIAN -->
+			<tr>
+				<td class="td" style="font-weight:bold;left:0;z-index:2;vertical-align:middle;text-align:center;background-color:#d6fcd4">Pencapaian</td>
+				<td class="td" style="vertical-align:middle;text-align:center;background-color:#d6fcd4">%</td>
+				<?php $n = 0;
+				foreach ($row['detail_var'] as $y) {
+					$n++;
+					if ($n == 1 || $n == 11) {
+						$cols = 4;
+						$center = 'center';
+					} else {
+						$cols = 1;
+						$center = 'right';
+					}
+					if ($n > 10) {
+						$wn = 'red';
+					} else {
+						$wn = 'black';
+					} ?>
+
+					<td colspan="<?= $cols ?>" class=" td" style="font-weight:bold;vertical-align:middle;text-align:<?= $center ?>;color:<?= $wn ?>;background-color:#d6fcd4"><?= $y['var_jam'] == 0 ? '' : number_format($y['var_jam'], 0, ',', '.') . '%'; ?></td>
+				<?php
+				} ?>
+				<td class="td" style="font-weight:bold;vertical-align:middle;text-align:right;background-color:#d6fcd4;font-weight:bold">
+					<?= $row['total_var'] == 0 ? '' : number_format($row['total_var'], 0, ',', '.') . '%'; ?></td>
+
+			</tr>
+			<!-- SKOR -->
+			<tr>
+				<td class="td" style="font-weight:bold;background-color:#8ededa;vertical-align:middle;text-align:center;font-style:italic">Skor</td>
+				<td class="td" style="font-weight:bold;background-color:#8ededa;vertical-align:middle;text-align:center;font-style:italic">Poin</td>
+				<?php
+				$n = 0;
+				$skor = 0;
+				$jmlh_skor = 0;
+				foreach ($row['detail_var'] as $k => $y) {
+					$n++;
+					if ($n == 1 || $n == 11) {
+						$cols = 4;
+						$center = 'center';
+					} else {
+						$cols = 1;
+						$center = 'right';
+					}
+					if ($n > 10) {
+						$wn = 'red';
+					} else {
+						$wn = 'black';
+					}
+
+					$pencapaian = number_format($y['var_jam']);
+					if ($pencapaian  == 0) {
+						$skor = 0;
+					} elseif ($pencapaian != 0 && $k == 10) {
+						$skor = $pencapaian * (-1);
+					} else {
+						$skor = ($pencapaian * $poin[$k]) / 100;
+					}
+
+					if ($skor > $poin[$k]) {
+						$skor = $poin[$k];
+					} else {
+						$skor = $skor;
+					}
+					$jmlh_skor += $skor
+
+				?>
+					<td colspan="<?= $cols ?>" class="td" style="font-weight:bold;background-color:#8ededa;vertical-align:middle;text-align:center;font-style:italic;color:<?= $wn ?>;">
+						<?php
+
+						if ($skor == 0) {
+							echo '';
+						} else {
+							echo number_format($skor, 2);
+						}
+						?></td>
+				<?php
+				} ?>
+				<td style="font-weight:bold;background-color:#8ededa;vertical-align:middle;text-align:right;font-style:italic;color:<?= $jmlh_skor < 0 ? 'red' : 'black' ?>"><?php echo number_format($jmlh_skor, 2) ?></td>
+
+			</tr>
+			</tr>
+
+		<?php
+
+		}
+		?>
+	</tbody>
+</table>
+<br>Print date : <?php echo date('d-m-Y H:i:s'); ?>

@@ -1,0 +1,58 @@
+font-family: sans-serif;
+background: #fcfcfc;
+}
+ 
+h1{
+text-align: center;
+}
+ 
+input[type="text"]{
+padding: 3px;
+font-size: 11pt;
+}
+ 
+input[type="submit"]{
+padding: 5px;
+font-size: 12pt;
+background: #03F;
+border: none;
+color: #fff;
+}
+
+input[type="button"]{
+padding: 5px;
+font-size: 12pt;
+background: #E84C3D;
+border: none;
+color: #fff;
+}
+
+input[type="Reset"]{
+padding: 3px;
+font-size: 12pt;
+background:#C90;
+border: none;
+color: #fff;
+}
+
+input[type="file"]{
+padding: 3px;
+font-size: 12pt;
+background:#CCC;
+border:#30F;
+color: #fff;
+}
+
+.kotak{
+background: #1ABC9C;
+width: 300px;
+padding:100px;
+margin: 10px auto;
+}
+ 
+.pesan{
+display: none;
+color: white;
+margin: 10px;
+}
+

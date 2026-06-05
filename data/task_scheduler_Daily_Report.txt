@@ -1,0 +1,25 @@
+
+1. ===========================
+Program/Script		: D:\Xampp_Active\php\php.exe
+Argument		: -f D:\Xampp_Active\htdocs\daily_report\data\scheduler-btec.php
+Start in (optional)	: D:\Xampp_Active\php\
+
+
+2. ===========================
+Program/Script		: D:\Xampp_Active\php\php.exe
+Argument		: -f D:\Xampp_Active\htdocs\daily_report\data\scheduler-sincron_hancak.php
+Start in (optional)	: D:\Xampp_Active\php\
+
+
+
+
+1. ===========================
+Program/Script		: C:\Xampp\php\php.exe
+Argument		: -f C:\Xampp\htdocs\daily_report\data\scheduler-btec.php
+Start in (optional)	: C:\Xampp\php\
+
+
+2. ===========================
+Program/Script		: C:\Xampp\php\php.exe
+Argument		: -f C:\Xampp\htdocs\daily_report\data\scheduler-sincron_hancak.php
+Start in (optional)	: C:\Xampp\php\

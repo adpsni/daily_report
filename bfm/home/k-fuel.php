@@ -1,0 +1,768 @@
+<?php include 'home.php'; include 'include.php';
+function NewGuid() {
+    $s = strtoupper(md5(uniqid(rand(),true)));
+    $guidText = substr($s,0,10);
+    return $guidText;
+}
+$Guid = strtolower(NewGuid());
+//=================
+$bln = date("m");
+$thn = date("Y");
+$tr = mysqli_query($conn_carlog, "select * From db_traksi where traksi='$traksi' ");
+while ($r = mysqli_fetch_array($tr)){$pt = $r['pt'];}
+
+$nb = mysqli_query($conn, "select * From db_input_fuel where traksi='$traksi' and year(tgl_input)='$thn' ");
+$nomor = sprintf("%06d",mysqli_num_rows($nb)+1);
+$rmw = array('I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII');
+$brm = $rmw[$bln-1];
+?>  
+<main id="main" class="main">
+<div class="pagetitle"></div>
+        
+<section class="section">
+<div class="row">
+<div class="col-lg-5">
+<div class="card">
+<div class="card-body">
+<h5 class="card-title" style="text-align:center">BFS [BGA FUEL SISTEM] Mobile</h5>
+<hr>
+<form class="form-horizontal az-form" id="submit_form" data-toggle="validator" method="GET">
+<table class="table-hover" id="dataTable" width="100%" cellspacing="0" style="font-size:14px">
+<thead>
+<tr>
+<th style="vertical-align:middle;text-align:center"></th>
+<th style="vertical-align:middle;text-align:center"></th>
+<th style="vertical-align:middle;text-align:center"></th>
+</tr>
+</thead>
+<tbody>
+
+<tr>
+<td style="width:150px">ID Transaksi</td>
+<td>
+<input type="text" name="id" id="id" value="<?php echo $Guid  ?>" class="form-control" style="text-align:center;width:170px;font-size:14px" disabled/>
+</td>
+<td>
+</td>                                           
+</tr>
+
+<tr>
+<td style="width:150px">No. SPB</td>
+<td colspan="2">
+<input type="text" name="no_bon" id="no_bon" value="<?php echo $nomor.'/DBPB/'.$pt.'/'.$traksi.'/'.$brm.'/'.$thn; ?>" 
+class="form-control" style="text-align:left;font-size:14px" disabled/>
+</td>                                            
+</tr>
+
+<tr>
+<td>Traksi</td>
+<td>
+<select id='traksi' name='traksi' class='form-control select2bs4' style="text-align:left;width:170px;font-size:14px" required>
+<?php if($traksi=='-Pilih-'){ ?>
+<option value="" selected>-Pilih-</option>
+<?php 
+if($estate_user=='BGA'){$wh = " id_region>'' "; $grp = 'traksi';}
+elseif(substr($estate_user,0,3)=='KAL' or substr($estate_user,0,3)=='RIA'){$wh = " id_lokasi='$estate_user' "; $grp = 'id_lokasi, traksi';}
+elseif(substr($estate_user,0,3)=='REG'){$wh = " id_region='$estate_user' "; $grp = 'id_region, traksi';}
+elseif(substr($estate_user,0,3)=='Are'){$wh = " id_area='$estate_user' "; $grp = 'id_area, traksi';}
+else{$wh =" $role='$estate_user' "; $grp = 'estate, traksi';}
+$data = mysqli_query($conn, "SELECT * FROM db_user_fuel where $wh group by $grp "); 
+while ($r = mysqli_fetch_array($data)) {
+echo '<option value="'.$r['traksi'].'">'.$r['traksi'].'</option>'; }
+ }else{ ?>
+<option value="<?php echo $traksi ?>" selected><?php echo $traksi ?></option>
+<?php } ?>
+</select>
+</td> 
+<td> 
+<input type="hidden" name="traksi2" id="traksi2" class="form-control" value="<?php echo $traksi ?>" readonly/>
+<input type="hidden" name="region_traksi" id="region_traksi" class="form-control" value="" readonly/>
+</td>
+</tr>
+
+<tr>
+<td>Estate</td>
+<td>
+<select id='estate' name='estate' class='form-control select2bs4' style="text-align:left;width:170px;font-size:14px" required>
+<option value="" selected>-Pilih-</option>
+<option value="Metro/Region">Metro/Region</option>
+<?php 
+// $data = mysqli_query($conn, "SELECT * FROM db_master_unit where rank='MILL' or rank='TRAKSI' or rank='ESTATE' "); 
+// while ($r = mysqli_fetch_array($data)) {
+// echo '<option value="'.$r['nama_region'].'">'.$r['nama_region'].'</option>'; }
+ ?>
+</select>
+</td> 
+<td> 
+<input type="text" name="region" id="region" class="form-control" value="" style="text-align:left;font-size:14px" readonly/>
+</td>
+</tr>
+
+<tr>
+<td>ID Unit</td>
+<td>
+<select id='no_io' name='no_io' class='form-control select2bs4' style="text-align:left;width:170px;font-size:14px" required>
+</select>
+</td> 
+<td> 
+<button type="button" id="kkl" class="btn btn-info rounded" data-bs-toggle="modal" data-bs-target="#kalibrasi" style="text-align:center;font-size:14px" >Kalibrasi</button>
+<button class="btn btn-warning" type="button" id="imgku" style="display:none" disabled>
+<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+Proses...
+</button>	                                         
+</td>
+</tr>
+
+<tr>
+<td>Driver</td>
+<td colspan="2">
+<input type="hidden" id='nik' name='nik' class='form-control' style="text-align:left;width:170px;font-size:14px" readonly>
+<select id='driver' name='driver' class='form-control select2bs4' style="text-align:left;font-size:14px" required>
+</select>
+<input type="hidden" id='driver2' name='driver2' class='form-control' style="text-align:left;font-size:14px" required>
+</td>                                         
+</tr>
+
+<tr>
+<td>Tahun Perolehan</td>
+<td colspan="2">
+<input type="text" name="thn_peroleh" id="thn_peroleh" class="form-control" style="text-align:left;width:80px;font-size:14px" disabled/>
+</td>
+</tr>
+
+<tr>
+<td>Kelompok</td>
+<td colspan="2">
+<input type="text" name="detail_kelompok" id="detail_kelompok" class="form-control" style="text-align:left;font-size:14px" disabled/>
+<input type="hidden" name="kelompok" id="kelompok" class="form-control" style="text-align:left;font-size:14px" disabled/>
+</td>
+</tr>
+
+<tr>
+<td style="font-weight:bold;font-size:20px;color:#00F" colspan="3">Pengisian BBM Sebelumnya</td>                                         
+</tr>
+
+<tr>
+<td>Lokasi SPBU</td>
+<td style="text-align:right;width:125px;font-size:14px">
+<input type="text" name="spbu_lalu" id="spbu_lalu" class="form-control" style="text-align:center;width:170px;font-size:14px" disabled/>
+</td>
+<td></td>                                           
+</tr>
+
+<tr>
+<td>Pengisian BBM Ke</td>
+<td>
+<input type="text" name="isi_bbm_ke_lalu" id="isi_bbm_ke_lalu" class="form-control" style="text-align:right;width:170px;font-size:14px" disabled/>
+</td>
+<td>di <?php echo date("Y") ?></td>                                          
+</tr>
+
+<tr>
+<td>Tanggal isi BBM</td>
+<td>
+<input type="text" name="tgl_lalu" id="tgl_lalu" class="form-control" style="text-align:center;width:170px;font-size:14px" disabled/>
+</td>
+<td></td>                                           
+</tr>
+
+<tr>
+<td><div id="clalu1"></div></td>
+<td>
+<input type="text" name="hm_awal" id="hm_awal" class="form-control currency" onkeyup="hitung_hm(this.value)" style="text-align:right;width:170px;font-size:14px;border-color:gold"/>
+</td>
+<td><div id="clalu2"></div></td>                                         
+</tr>
+
+<tr>
+<td>BBM Dikeluarkan</td>
+<td>
+<input type="text" name="bbm_ltr_lalu" id="bbm_ltr_lalu" class="form-control" style="text-align:right;width:170px;font-size:14px;border-color:aqua" disabled/>
+</td>
+<td>Ltr</td>                                           
+</tr>
+
+<tr>
+<td style="font-weight:bold;font-size:20px;color:#00F" colspan="3">Pengisian BBM saat ini</td>                                         
+</tr>
+
+<tr>
+<td>Lokasi SPBU</td>
+<td>
+<select id='spbu_ini' name='spbu_ini' class='form-control select2bs4' style="text-align:left;width:170px;font-size:12px" reqiured>
+<option value="<?php if($spbu_user=='-Pilih-'){ echo '';}else{echo $spbu_user;} ?>" selected><?php if($spbu_user=='-Pilih-'){ echo '';}else{echo $spbu_user;} ?></option>
+<?php 
+if($estate_user=='BGA'){$wh = " id_region>'' ";}
+elseif(substr($estate_user,0,3)=='KAL' or substr($estate_user,0,3)=='RIA'){$wh = " id_lokasi='$estate_user' ";}
+elseif(substr($estate_user,0,3)=='REG'){$wh = " id_region='$estate_user' ";}
+elseif(substr($estate_user,0,3)=='Are'){$wh = " id_area='$estate_user' ";}
+else{$wh =" $role='$estate_user' ";}
+$data = mysqli_query($conn, "SELECT * FROM db_user_fuel where $wh and left(spbu,4)='SPBU' group by spbu "); 
+while ($r = mysqli_fetch_array($data)) {
+echo '<option value="'.$r['spbu'].'">'.$r['spbu'].'</option>'; }
+?>
+</select>
+</td>
+<td></td>                                           
+</tr>
+
+<tr>
+<td>Keperluan</td>
+<td>
+<select id='keperluan' name='keperluan' class='form-control select2bs4' style="text-align:left;width:170px;font-size:12px" reqiured>
+<option value="" selected>-Pilih-</option>
+<option value="PENGISIAN_BBM">PENGISIAN BBM</option>
+<option value="KALIBRASI">KALIBRASI</option>
+</select>
+</td>
+<td></td>                                           
+</tr>
+
+<tr>
+<td>Pengisian BBM Ke</td>
+<td>
+<input type="text" name="isi_bbm_ke_ini" id="isi_bbm_ke_ini" class="form-control" style="text-align:right;width:170px;font-size:14px" disabled/>
+</td>
+<td>di <?php echo date("Y") ?></td>                                           
+</tr>
+
+<tr>
+<td>Tanggal isi BBM</td>
+<td>
+<input type="text" name="tgl_input" id="tgl_input" class="form-control" style="text-align:center;width:170px;font-size:14px" 
+value="<?php echo date("d-m-Y") ?>" maxlength="10" disabled/>
+</td>
+<td></td>                                           
+</tr>
+
+<tr>
+<td><div id="cini1"></div></td>
+<td>
+<input type="text" name="hm_ahir" id="hm_ahir" class="form-control currency" onkeyup="hitung_hm(this.value)" style="text-align:right;width:170px;font-size:14px;border-color:gold" required/>
+
+</td>
+<td><div id="cini2"></div></td>                                          
+</tr>
+
+<tr>
+<td>BBM Diminta</td>
+<td>
+<input type="text" name="fuel_aktual" id="fuel_aktual" class="form-control currency" onkeyup="hitung_hm(this.value)" style="text-align:right;width:170px;font-size:14px;border-color:aqua" required/>
+</td>
+<td>Ltr</td>                                           
+</tr>
+
+<tr>
+<td style="font-weight:bold;font-size:20px;color:#00F" colspan="3">Rekomendasi BBM diminta saat ini</td>                                        
+</tr>
+
+<tr>
+<td>Selisih Hari</td>
+<td>
+<input type="text" name="hari_rkm" id="hari_rkm" class="form-control" style="text-align:right;width:170px;font-size:14px" disabled/>
+</td>
+<td>Hari</td>                                           
+</tr>
+
+<tr>
+<td><div id="crkm1"></div></td>
+<td>
+<input type="text" name="total_hm" id="total_hm" class="form-control" style="text-align:right;width:170px;font-size:14px" disabled/>
+</td>
+<td><div id="crkm2"></div></td>                                           
+</tr>
+
+<tr>
+<td>Rasio Kalibrasi</td>
+<td>
+<input type="text" name="rasio_kalibrasi" id="rasio_kalibrasi" class="form-control" style="text-align:right;width:170px;font-size:14px" disabled/>
+</td>
+<td><div id="crkm3"></div></td>                                           
+</tr>
+
+<tr>
+<td>Tanggal Kalibrasi</td>
+<td>
+<input type="text" name="tgl_rkm" id="tgl_rkm" class="form-control" style="text-align:center;width:170px;font-size:14px" disabled/>
+</td>
+<td>Terakhir</td>                                           
+</tr>
+
+<tr>
+<td>BBM Seharusnya</td>
+<td>
+<input type="text" name="fuel_kalibrasi" id="fuel_kalibrasi" class="form-control currency" style="text-align:right;width:170px;font-size:14px" disabled/>
+</td>
+<td>Ltr</td>                                           
+</tr>
+
+<tr>
+<td>Selisih BBM Dikeluarkan</td>
+<td>
+<input type="text" name="selisih" id="selisih" class="form-control currency" onkeyup="hitung_hm(this.value)" style="text-align:right;width:170px;font-size:14px" disabled/>
+<input type="hidden" name="rasio_aktual" id="rasio_aktual" class="form-control" style="text-align:right" disabled/>
+</td>
+<td>Ltr</td>                                           
+</tr>
+
+<tr>
+<td>Keterangan</td>
+<td colspan="2">
+<textarea class="form-control" id="keterangan" name="keterangan" style="height:60px" required/></textarea>
+</td>                                          
+</tr>
+
+</tbody>
+</table>
+<hr>
+    <div class="form-group" align="right">
+    <div class="col-sm-12">
+    <button type="button" name="Tombol" id="Tombol" value="Tambah" onClick="simpan()" class="btn crud-submit btn-success">Simpan</button>
+    </div></div>
+
+</form>
+</div></div></div>
+
+
+<div class="col-lg-7">
+<div class="card">
+<div class="card-body">
+<br>
+<h5>Historis</h5>
+<hr>
+<div class="table-responsive">  
+<div id="table_list"></div> 
+</div>
+</div></div></div>
+</div></section>
+
+</div>
+<div class="modal fade" id="kalibrasi" tabindex="-1" role="dialog">
+<div class="modal-dialog modal-lg">
+<div class="modal-content">
+<div class="modal-header">
+<h5 class="modal-title">KALIBRASI</h5>
+<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+</div>
+<div class="modal-body">
+<div id="table-respon"></div>
+</div>
+<div class="modal-footer">
+<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+</div>
+</div>
+</div>
+</div>
+  
+<script type="text/javascript">
+function modal_kalibrasi(str) {
+  if (str=="") {
+    document.getElementById("table-respon").innerHTML="";
+    return;
+  }
+  var xmlhttp=new XMLHttpRequest();
+  xmlhttp.onreadystatechange=function() {
+    if (this.readyState==4 && this.status==200) {
+      document.getElementById("table-respon").innerHTML=this.responseText;
+    }
+  }
+  xmlhttp.open("GET","proses/table-modal-out?io=" + $('#no_io').val(),true);
+  xmlhttp.send();
+}
+function showTable(str) {	
+	$("#imgku").fadeIn();
+	$("#kkl").fadeOut();		
+  if (str=="") {
+    document.getElementById("table_list").innerHTML="";
+    return;
+  }
+  var xmlhttp=new XMLHttpRequest();
+  xmlhttp.onreadystatechange=function() {
+    if (this.readyState==4 && this.status==200) {
+      document.getElementById("table_list").innerHTML=this.responseText;
+	  	$("#imgku").fadeOut();
+		$("#kkl").fadeIn();
+    }
+  }
+  xmlhttp.open("GET","proses/table-bbm-mobile?io=" + $('#no_io').val() + '&traksi=' + $('#traksi').val(),true);
+  xmlhttp.send();
+	  
+}
+//===========================================
+    $(function () {
+    	$("#tgl_input").datepicker({ changeMonth: true, changeYear: true, dateFormat: "dd-mm-yy" });		
+        $("#tgl_input").on('keydown', function (e) {
+            IsNumeric(this, e.keyCode);
+        });
+        var isShift = false;
+        var seperator = "-";
+        function IsNumeric(input, keyCode) {
+            if (keyCode == 16) { isShift = true; }
+            //Allow only Numeric Keys.
+            if (((keyCode >= 48 && keyCode <= 57) || keyCode == 8 || keyCode <= 37 || keyCode <= 39 || (keyCode >= 96 && keyCode <= 105)) && isShift == false) {
+                if ((input.value.length == 2 || input.value.length == 5) && keyCode != 8) {
+                    input.value += seperator;
+                }
+                return true;
+            }else{
+                return false;
+            }
+        };
+    });
+	function cari_lagi_region(data){
+		var region_traksi = $('#region_traksi').val();
+		var estate = $('#estate').val();
+		if(estate=='Metro/Region' && region_traksi != ''){
+			reg = region_traksi;
+		}else{
+			reg = data;
+		}
+		if(reg=='REG1'){
+			region = "Mentaya";
+		}else if(reg=='REG2'){
+			region = "Pundu";
+		}else if(reg=='REG3'){
+			region = "Kotawaringin";		
+		}else if(reg=='REG4A'){
+			region = "Kendawangan";
+		}else if(reg=='REG4B'){
+			region = "Sei Rasau";
+		}else if(reg=='REG5'){
+			region = "Nanga Tayap";
+		}else if(reg=='REG6'){
+			region = "Rokan Hulu";
+		}else if(reg=='REG7'){		
+			region = "Sei Melayu";	
+		}else{
+			region = '';
+		}								
+		
+		$('#region').val(region);
+	}
+	function cari_list_estate(){
+		$.ajax({
+			type : 'get',
+			url : 'proses/cari-list-by-traksi.php',
+			data : 'region=' + $('#region_traksi').val() ,
+			success : function(data){
+				$('#estate').html(data);		 
+			} 
+		});	
+	}	
+</script>
+
+<script type="text/javascript">
+$(document).ready(function(){	 				
+$('#kalibrasi').on('show.bs.modal',function(e){ modal_kalibrasi(); }); 
+	$("#traksi").change(function(){		
+		$.ajax({
+			type : 'get',
+			url : 'proses/option-io.php',
+			data : 'traksi=' + $(this).val() ,
+			success : function(data){ $('#no_io').html(data); } 
+		}); 
+		$.ajax({
+			type : 'get',
+			url : 'proses/option-no-bon.php',
+			data : 'traksi=' + $(this).val() ,
+			success : function(data){ $('#no_bon').val(data); } 
+		});	
+		$.ajax({
+			type : 'get',
+			url : 'proses/cari-region-traksi.php',
+			data : 'traksi=' + $(this).val() ,
+			success : function(data){
+				$('#region_traksi').val(data);
+				$('#region').val('');	
+				cari_lagi_region(data);
+				cari_list_estate(data);			 
+			} 
+		});			
+		//showTable();								
+	});	
+	
+	$("#estate").change(function(){
+		$.ajax({
+			type : 'get',
+			url : 'proses/cari-region.php',
+			data : 'estate=' + $(this).val() ,
+			success : function(data){
+				$('#region').val('');	
+				cari_lagi_region(data);			 
+			} 
+		}); 
+	});
+
+	$("#driver").change(function(){
+		$.ajax({
+			type : 'get',
+			url : 'proses/option-nik.php',
+			data : 'op=' + $(this).val() ,
+			success : function(data){
+				obj = JSON.parse(data);
+				$.each(obj, function(index, item) {
+					$('#nik').val(item.nik);
+					$('#driver2').val(item.driver);
+				});  				 
+			} 
+		}); 
+	});
+	$("#no_io").change(function(){
+		$.ajax({
+			type : 'get',
+			url : 'proses/option-op.php',
+			data : 'op=' + $(this).val() + '&traksi=' + $("#traksi").val() ,
+			success : function(data){$('#driver').html(data); } 
+		}); 
+
+		$.ajax({
+			type : 'get',
+			url : 'proses/option-nik.php',
+			data : 'op=' + $("#driver").val() ,
+			success : function(data){
+				obj = JSON.parse(data);
+				$.each(obj, function(index, item) {
+					$('#nik').val(item.nik);
+					$('#driver2').val(item.driver);
+				});  				 
+			} 
+		}); 
+
+
+				$.ajax({
+					type : 'get',
+					url : 'proses/option-gkp.php',
+					data : 'io=' + $(this).val() ,
+					success : function(data){ 
+						$('#kelompok').val(data);
+						if($('#kelompok').val()=='ABR' || $('#kelompok').val()=='LYN'){
+							$("#clalu1, #cini1").html('HM'); //HM saat isi BBM
+							$("#clalu2, #cini2, #crkm2").html('HM');
+							$("#crkm1").html('Selisih HM');
+							$("#crkm3").html('LTR/HM');
+						}else{
+							$("#clalu1, #cini1").html('KM'); //KM saat isi BBM
+							$("#clalu2, #cini2, #crkm2").html('KM');
+							$("#crkm1").html('Selisih KM');
+							$("#crkm3").html('KM/LTR');						
+						}
+					 } 
+				 });
+
+				$.ajax({
+					type : 'get',
+					url : 'proses/option-kelompok.php',
+					data : 'io=' + $(this).val() ,
+					success : function(data){ $('#detail_kelompok').val(data); } 
+				}); 				 
+				$.ajax({
+					type : 'get',
+					url : 'proses/option-thn.php',
+					data : 'io=' + $(this).val() ,
+					success : function(data){ $('#thn_peroleh').val(data); } 
+				});				
+				$.ajax({
+					type : 'get',
+					url : 'proses/option-lalu-bbm-ke.php',
+					data : 'io=' + $(this).val() + '&traksi=' + $("#traksi").val() ,
+					success : function(data){ 
+						$('#isi_bbm_ke_lalu').val(data);
+						$('#isi_bbm_ke_ini').val( Number(data)+1 );
+					} 
+				});
+				$.ajax({
+					type : 'get',
+					url : 'proses/option-lalu-liter.php',
+					data : 'io=' + $(this).val() + '&traksi=' + $("#traksi").val() ,
+					success : function(data){ $('#bbm_ltr_lalu').val(data); } 
+				});
+				$.ajax({
+					type : 'get',
+					url : 'proses/option-lalu-spbu.php',
+					data : 'io=' + $(this).val() + '&traksi=' + $("#traksi").val() ,
+					success : function(data){ $('#spbu_lalu').val(data); } 
+				});
+				$.ajax({
+					type : 'get',
+					url : 'proses/option-lalu-tgl.php',
+					data : 'io=' + $(this).val() + '&traksi=' + $("#traksi").val() ,
+					success : function(data){ $('#tgl_lalu').val(data); } 
+				});			
+				$.ajax({
+					type : 'get',
+					url : 'proses/option-rasio.php',
+					data : 'io=' + $(this).val() + '&traksi=' + $("#traksi").val() ,
+					success : function(data){$('#rasio_kalibrasi').val(data); } 
+				}); 
+				$.ajax({
+					type : 'get',
+					url : 'proses/option-tgl.php',
+					data : 'io=' + $(this).val() + '&traksi=' + $("#traksi").val() ,
+					success : function(data){$('#tgl_rkm').val(data); } 
+				});													
+				$.ajax({
+					type : 'get',
+					url : 'proses/option-hm-akhir.php',
+					data : 'io=' + $(this).val() + '&traksi=' + $("#traksi").val() ,
+						success : function(data){
+							if(data==''){
+								//$('#hm_awal').removeAttr("disabled");
+								$('#hm_awal').val(Rp(data)).toFixed(0);
+							}else{
+								//$('#hm_awal').attr("disabled","disabled");
+								$('#hm_awal').val(Rp(data)).toFixed(0);
+							}
+						} 
+				}); 					
+	//selisih_hari();
+	showTable();									
+	});	
+	//=================================	
+});
+</script>
+<script type="text/javascript">
+window.onload = function(){
+if( $("#traksi2").val() == '-Pilih-'){
+	$("#traksi").attr("required", "true");
+	$('#traksi').removeAttr("disabled");
+
+	$.ajax({
+		type : 'get',
+		url : 'proses/option-io.php',
+		data : 'traksi=' + $("#traksi").val() ,
+		success : function(data){ $('#no_io').html(data); } 
+	}); 
+			
+}else{
+	$("#traksi").attr('disabled', 'disabled');
+	$("#traksi").attr("required", "false");
+	
+		$.ajax({
+			type : 'get',
+			url : 'proses/option-io.php',
+			data : 'traksi=' + $("#traksi").val() ,
+			success : function(data){ $('#no_io').html(data); } 
+		}); 	
+}
+
+				
+}
+
+// function selisih_hari(){
+// var a= $("#tgl_awal").val();
+// var b= $("#tgl_ahir").val();	
+// var awal2 = new Date(a.getMonth()  + "/" + a.getDate()  + "/" + a.getFullYear());
+// var ahir2 = new Date(b.getMonth()  + "/" + b.getDate()  + "/" + b.getFullYear());	
+// 	var awal = new Date(awal2);
+// 	var ahir = new Date(ahir2);
+// 	var sls = ahir.getTime() - awal.getTime();
+// 	var shari = sls / (1000 * 3600 * 24);
+// 	$('#hari_rkm').val(shari);
+// }	
+
+
+	function hitung_hm(){		
+		var hm_awal = $('#hm_awal').val().replace(".", "").replace(".", "");
+		var hm_ahir = $('#hm_ahir').val().replace(".", "").replace(".", "");
+		var fuel_kalibrasi = $('#fuel_kalibrasi').val().replace(".", "").replace(".", "");
+		var fuel_aktual = $('#fuel_aktual').val().replace(".", "").replace(".", "");
+		var rasio_kalibrasi = $('#rasio_kalibrasi').val();
+		var total_hm = Number(hm_ahir)-Number(hm_awal);
+		var selisih = fuel_aktual-fuel_kalibrasi;
+				$('#total_hm').val(Rp(total_hm));
+				
+				$('#selisih').val( Rp((fuel_aktual-(total_hm/rasio_kalibrasi).toFixed(0)).toFixed(0)) );	
+				if($('#kelompok').val()=='ABR' || $('#kelompok').val()=='LYN'){
+					$('#rasio_aktual').val( (fuel_aktual/total_hm).toFixed(2) );
+				}else{
+					$('#rasio_aktual').val( (total_hm/fuel_aktual).toFixed(2) );
+				}
+					$('#fuel_kalibrasi').val( Rp((total_hm/rasio_kalibrasi).toFixed(0)) );
+	}
+
+	function Rp(angka){
+	    var rupiah = '';    
+	    var angkarev = angka.toString().split('').reverse().join('');
+	    for(var i = 0; i < angkarev.length; i++) 
+	      if(i%3 == 0) rupiah += angkarev.substr(i,3)+'.'; 
+	    return rupiah.split('',rupiah.length-1).reverse().join('');
+	}
+
+
+function simpan(){
+	var total_hm = $('#total_hm').val().replace(".", "").replace(".", "");	
+if(	$('#rasio_kalibrasi').val()=='' || $('#rasio_kalibrasi').val()==0 ){
+	alert('Tidak ada kalibrasi pada unit : ' + $('#no_io').val() );
+}else if( $('#estate').val()==''){
+	$('#estate').focus();
+}else if( $('#no_io').val()==''){
+	$('#no_io').focus();
+}else if( $('#traksi').val()==''){ 	
+	$('#traksi').focus();
+}else if( $('#driver').val()==''){ 	
+	$('#driver').focus();
+}else if( $('#spbu_ini').val()==''){ 	
+	$('#spbu_ini').focus();	
+}else if( $('#keperluan').val()==''){ 	
+	$('#keperluan').focus();		
+}else if( $('#hm_awal').val()==''){ 	
+	$('#hm_awal').focus();
+}else if( $('#hm_ahir').val()==''){ 	
+	$('#hm_ahir').focus();
+}else if( total_hm < 0){ 	
+	alert('KM Akhir Lebih Kecil dari KM Awal...');
+	$('#hm_ahir').focus();	
+}else if( $('#fuel_aktual').val()==''){ 	
+	$('#fuel_aktual').focus();	
+}else{
+	var checkstr =  confirm('Simpan No IO : ' + $('#no_io').val() + '?');
+    if(checkstr == true){	
+		var d = new Date(); 
+		$('#id').removeAttr("disabled");
+		$('#no_io').removeAttr("disabled");
+		$('#hm_awal').removeAttr("disabled");
+		$('#total_hm').removeAttr("disabled");
+		$('#fuel_kalibrasi').removeAttr("disabled");
+		$('#rasio_kalibrasi').removeAttr("disabled");
+		$('#fuel_aktual').removeAttr("disabled");
+		$('#rasio_aktual').removeAttr("disabled");
+		$('#traksi').removeAttr("disabled");
+		$('#tgl_rkm').removeAttr("disabled");	
+   		var tgl_create = d.getFullYear() + "/" + d.getMonth()  + "/" + d.getDate() + " "  + d.getHours() + ":"  + d.getMinutes() + ":" + d.getSeconds();				
+			$.ajax({
+				type : 'get',
+				url : 'proses/simpan-out.php',
+				data : 	"id=" + $('#id').val() + 
+						"&no_io=" + $('#no_io').val() + 				
+						"&no_bon=" + $('#no_bon').val() + 
+						"&tgl_create=" + $('#tgl_input').val() + 
+						"&tgl_input=" + $('#tgl_input').val() + 
+						"&kelompok=" + $('#kelompok').val() +
+						"&nik=" + $('#nik').val() + 
+						"&driver=" + $('#driver2').val() + 
+					   	"&hm_awal=" + $('#hm_awal').val() + 
+					   	"&hm_ahir=" + $('#hm_ahir').val() +  
+					   	"&total_hm=" + $('#total_hm').val() + 
+					   	"&traksi=" + $('#traksi').val() + 					   	 
+					   	"&fuel_kalibrasi=" + $('#fuel_kalibrasi').val() + 
+						"&fuel_manual=" + $('#fuel_aktual').val() +
+						"&fuel_driver=" + 
+					   	"&rasio_kalibrasi=" + $('#rasio_kalibrasi').val() +
+						"&pengisian_ke=" + $('#pengisian_ke').val() + 
+						"&region=" +
+						"&traksi=" +
+						"&estate=" + 
+						"&keterangan=" + $('#keterangan').val() +					   	 
+					   	"&spbu=" + $('#spbu_ini').val() + 
+						"&reservasi=" +
+					   	"&terakhir_kalibrasi=" + $('#tgl_rkm').val() +
+						"&foto_km=" +
+						"&keperluan=" + $('#keperluan').val(), 
+				success : function(data){ location.reload(true); } 
+			}); 
+    }else{
+    	return false;
+    }	
+ }
+}
+</script>

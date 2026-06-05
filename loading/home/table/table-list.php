@@ -1,0 +1,54 @@
+﻿<?php include '../conn.php';
+$draw = $_POST['draw'];
+$row = $_POST['start'];
+$rowperpage = $_POST['length']; // Rows display per page
+$columnIndex = $_POST['order'][0]['column']; // Column index
+$columnName = $_POST['columns'][$columnIndex]['data']; // Column name
+$columnSortOrder = $_POST['order'][0]['dir']; // asc or desc
+$searchValue = $_POST['search']['value']; // Search value
+
+$Plant = $_POST['Plant'];
+$Komoditas = $_POST['Komoditas'];
+$Buyer = $_POST['Buyer'];
+
+$searchQuery = " ";
+if($Plant != ''){
+	$searchQuery .= " and (Plant like '%$Plant%') ";
+}
+if($Komoditas != ''){
+	$searchQuery .= " and (Komoditas like '%$Komoditas%') ";
+}
+if($Buyer != ''){
+	$searchQuery .= " and (Buyer like '%$Buyer%'  ) ";
+}
+
+$sel = mysqli_query($conn,"SELECT count(*) as allcount from tbl_kontrak ");
+$records = mysqli_fetch_assoc($sel);
+$totalRecords = $records['allcount'];
+
+$sel = mysqli_query($conn,"SELECT count(*) as allcount from tbl_kontrak WHERE 1 $searchQuery ");
+$records = mysqli_fetch_assoc($sel);
+$totalRecordwithFilter = $records['allcount'];
+
+$empRecords = mysqli_query($conn,"SELECT * from tbl_kontrak WHERE 1 $searchQuery ORDER BY Komoditas,Plant,No_Kontrak,No_SIPB ");
+$data = array();
+$no=0;
+while ($r = mysqli_fetch_assoc($empRecords)) { $no++;
+    $data[] = array(		
+			"Plant"			=> $r['Plant'],
+			"Komoditas" 	=> $r['Komoditas'],
+			"Buyer"			=> $r['Buyer'],
+			"Qty_Kontrak"	=> number_format($r['Qty_Kontrak'],0,',','.'),
+			"No_Kontrak"	=> $r['No_Kontrak'],
+			"No_SIPB"		=> $r['No_SIPB'],
+			"Qty_SIPB"		=> number_format($r['Qty_SIPB'],0,',','.')
+    	);
+} 
+$response = array(
+    "draw" => intval($draw),
+    "iTotalRecords" => $totalRecords,
+    "iTotalDisplayRecords" => $totalRecordwithFilter,
+    "aaData" => $data
+);
+
+echo json_encode($response);

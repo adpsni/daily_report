@@ -1,0 +1,537 @@
+<?php if(isset($_GET['c'])==1){include 'conn.php'; }else{include 'index.php';}  include 'fungsi.php'; //include 'footer.php';
+echo '	<script type="text/javascript">
+		var currURL = window.location.href;
+		var url = (currURL.split(window.location.host)[1]).split("?")[0];
+		window.history.pushState({}, document.title, url);
+    </script>  ';
+$time_sekarang = time();	     
+
+if(isset($_GET['pi'])==''){$pi = date("d-m-Y",strtotime("-1 days",$time_sekarang));}else{$pi = $_GET['pi'];}
+if(isset($_GET['pl'])==''){$pl = date("d-m-Y",strtotime("-2 days",$time_sekarang));}else{$pl = $_GET['pl'];}
+if($pi==''){$pi = date("d-m-Y",strtotime("-1 days",$time_sekarang));}else{$pi = date("d-m-Y",strtotime($pi));}
+if($pl==''){$pl = date("d-m-Y",strtotime("-2 days",$time_sekarang));}else{$pl = date("d-m-Y",strtotime($pl));}
+
+$w0 = substr($pi,0,2);
+$w1 = substr($pl,0,2);
+$xb0 = substr($pi,3,2); $xb1 = substr($pl,3,2);
+$thn1 = substr($pi,6,4); $thkt = substr($pl,6,4); 
+if(substr($w0,0,1)==0){$ptg1 = 'tgl'.substr($w0,1);}else{$ptg1 = 'tgl'.$w0;}
+if(substr($w1,0,1)==0){$ptg2 = 'tgl'.substr($w1,1);}else{$ptg2 = 'tgl'.$w1;}
+if(substr($xb0,0,1)==0){$bln1 = substr($xb0,1);}else{$bln1 = $xb0;}
+if(substr($xb1,0,1)==0){$blkt = substr($xb1,1);}else{$blkt = $xb1;}
+$bln = date('m', strtotime('-1 month', strtotime( $pi )));
+if(substr($bln,0,1)==0){$bln2 = substr($bln,1);}else{$bln2 = $bln;}
+$thn2 = date('Y', strtotime('-1 year', strtotime( $pi )));
+//$pta = str_replace("tgl","",$ptg1);
+//$bln2=$bln1-1;
+
+if($user_name=='Administrator' or $user_name=='Admin'){$balik = 'BGA';}
+elseif(substr($user_name,0,3)=='REG' or substr($user_name,0,3)=='Are' or substr($user_name,0,3)=='KAL' or substr($user_name,0,3)=='RIA'){
+$balik = $user_name;}else{$balik = '';}
+if(isset($_GET['pu'])==''){$pu = $balik;}else{$pu = $_GET['pu'];}
+$pu0 = mysqli_query($conn, "SELECT * from db_region where (rank='AREA' and left(ar_ch,4)='Area') or rank='LOK'  ");	
+if(mysqli_num_rows($pu0)==0){if($user_name=='Administrator' or $user_name=='Admin'){$pu = 'BGA';}else{$pu='BGA';}}
+
+$pu2 = 'Area_'.$pu;
+
+$tsdhi = sdhi($w0);
+$sbi = sdbi($bln1);
+$sbl = sdbl($bln1);
+
+?>
+<main id="main" class="main">
+<div class="pagetitle">
+<?php 
+$nf = str_replace("/daily_report/data/","",$_SERVER['PHP_SELF']);
+$nf2 = str_replace(".php","",$nf);
+$sld = mysqli_query($conn, "SELECT * FROM db_menu where file_link='$nf2' ");
+while ($sl = mysqli_fetch_array($sld)){ $hrdku = $sl['head']; }
+if(isset($_GET['c'])==1){ 
+include 'slide_war_room.php'; 
+echo ' 
+<h1 style="font-family:Bernard MT Condensed; text-align:center">
+<button class="btn btn-info" onclick="plus()"><i class="bi bi-zoom-in"></i> +</button>
+ '.$hrdku.'
+<button class="btn btn-info" onclick="minus()"><i class="bi bi-zoom-out"></i> --</button> </h1>';
+}else{
+echo '<h1>'.$hrdku.'</h1>'; } ?>
+</div>
+
+<?php if(isset($_GET['c'])==1){ }else{?>
+<div class="row"><div class="col-lg-12">
+              <!-- Browser Default Validation -->
+              <form class="row g-2" id="form-data" enctype="multipart/form-data" method="get" >
+
+                <div class="col-md-2">
+                  <div class="input-group">
+                    <span class="input-group-text" id="inputGroupPrepend2">Unit  </span>
+            <select name="pu" id="pu" class="form-select" aria-describedby="inputGroupPrepend2">
+            <option value="<?php echo $pu ?>"  selected><?php if($pu=='BGA' or substr($pu,0,3)=='KAL' or substr($pu,0,3)=='RIA'){echo $pu;}else{echo uk($pu2);} ?></option>
+            <?php $q2 = mysqli_query($conn,"select * from db_region where (rank='AREA' and left(ar_ch,4)='Area') or rank='LOK' ");
+            while ($data = mysqli_fetch_array($q2)) {	
+            if($pu == str_replace('Area_','',$data['ar_ch'])){ $f = 'disabled';}else{$f = '';}
+            echo "<option value=".str_replace('Area_','',$data['ar_ch'])." $f>".uk($data['ar_ch'])."</option>";  } ?>
+            </select>                    
+                  </div>
+                </div>  
+                                
+                <div class="col-md-2">
+                  <div class="input-group">
+                    <span class="input-group-text" id="inputGroupPrepend2">Tgl Hi</span>
+                    <input type="text" name="pi" id="pi" class="form-select" value="<?php echo $pi ?>" maxlength="10" readonly />
+                  </div>
+                </div>
+
+                <div class="col-2">
+                  <button type="submit" class="btn btn-primary">Kalkulasi</button>
+                </div>
+
+                <div class="col-md-3">
+                  <div class="input-group">
+                    <span class="input-group-text" id="inputGroupPrepend2">Export</span>
+                    <select id="export" class="form-select" aria-describedby="inputGroupPrepend2" >
+                    <option value="" selected>--</option>
+                    <option value="1">Excel Indonesia</option>
+                    <option value="2">Excel English</option>
+                    </select>   
+                    <span class="input-group-text" id="inputGroupPrepend2">
+                    
+                    <a id="download" name="download"><img src="../img/download.png" class="fa-align-center" style="cursor:pointer; width:20px; height:20px"></a>
+                    </span>               
+                  </div>
+                </div>
+
+                <div class="col-md-1">
+                  <div class="input-group">
+                    <span class="input-group-text" id="indown">Detail</span>
+                    <span class="input-group-text">
+                    <a id="download2" name="download2"><img src="../img/excel-icon.png" class="fa-align-center" style="cursor:pointer; width:20px; height:20px"></a></span>               
+                  </div>
+                </div>
+                                                
+              </form>
+</div></div>   
+<?php } ?>
+<script src="../highcharts/highcharts.js"></script>
+<script src="../highcharts/series-label.js"></script>
+<script src="../highcharts/exporting.js"></script>
+<script src="../highcharts/export-data.js"></script>
+<script src="../highcharts/accessibility.js"></script>
+<link rel="stylesheet" type="text/css" href="../highcharts/style.css"/>
+
+<link rel="stylesheet" type="text/css" href="DataTables/datatables.min.css"/>
+<script type="text/javascript" src="DataTables/datatables.min.js"></script>  
+
+<style>
+.table-responsive>.fixed-column {
+    position: absolute;
+    display: inline-block;
+    width: auto;
+    border-right: 1px solid #ddd;
+    background:#FFF;}
+@media(min-width:768px) {
+    .table-responsive>.fixed-column {
+        display: none; } }
+</style>     
+
+<section class="section"><div class="row">
+<div class="col-lg-6">
+<div class="card"><div class="card-body">
+<h5><u>Histroris Curah Hujan Bulan ini (<?php echo uk($pu) ?>)</u> </h5>
+<div id="Curah_hujan1" ></div>
+<br>                                
+<table id="example1" class="element table-bordered" width="100%">
+<thead class="bg-primary">
+<tr class="text-white" style="border: 1px solid black">
+<th class="text-white bg-primary" style="vertical-align:middle;text-align:center">Ket</th>
+<th style="vertical-align:middle;text-align:center;width:100px">Hari ini</th>
+<th style="vertical-align:middle;text-align:center;width:100px">sd Hari ini</th>
+<th style="vertical-align:middle;text-align:center;width:100px">sd Bulan ini</th>
+<th style="vertical-align:middle;text-align:center">Keterangan</th>
+</tr>
+</thead>
+<tbody>
+<tr style="border: 1px solid black">
+<?php	
+$rkp1 = mysqli_query($conn, "SELECT 
+		SUM(CASE WHEN tahun='$thn1' and periode='$bln1' and ket='Area' and id_detail='CHJN' THEN $tsdhi ELSE 0 END) as ch,
+		SUM(CASE WHEN tahun='$thn1' and periode='$bln1' and ket='Area' and id_detail='HHJN' THEN $tsdhi ELSE 0 END) as hh
+		from db_curah_hujan  ");
+while ($rk1 = mysqli_fetch_array($rkp1)){ $total_chsdi = $rk1['ch']/13; $total_hhsdi = $rk1['hh']/13;  }
+$rkp2 = mysqli_query($conn, "SELECT 
+		SUM(CASE WHEN tahun='$thn1' and periode='$bln1' and estate='$pu' and id_detail='CHJN' THEN $tsdhi ELSE 0 END) as ch,
+		SUM(CASE WHEN tahun='$thn1' and periode='$bln1' and estate='$pu' and id_detail='HHJN' THEN $tsdhi ELSE 0 END) as hh
+		FROM db_curah_hujan ");
+while ($rk2 = mysqli_fetch_array($rkp2)){ $area_chsdi = $rk2['ch']; $area_hhsdi = $rk2['hh'];  }
+if($pu == 'BGA'){$chsdi = $total_chsdi; $hhsdi = $total_hhsdi;}else{$chsdi=$area_chsdi; $hhsdi=$area_hhsdi;}
+//sd bulan ini
+$tchhjn = $thhhjn = $sdchhjn = $sdhhhjn = 0;
+for($msb=1;$msb<=$bln1;$msb++){$btg='b'.$msb; if($msb==$bln1){$tgl=$w0; $sd = sdhi($w0);}else{$tgl=31; $sd = sbln($tgl);}
+$rkp = mysqli_query($conn, "SELECT 
+		SUM(CASE WHEN tahun='$thn1' and periode='$msb' and ket='Area' and id_detail='CHJN' THEN $sd ELSE 0 END) AS ch,
+		SUM(CASE WHEN tahun='$thn1' and periode='$msb' and ket='Area' and id_detail='HHJN' THEN $sd ELSE 0 END) AS hh FROM db_curah_hujan ");
+while ($rk = mysqli_fetch_array($rkp)){ $rch2 = $rk['ch']/13; $rhh2 = $rk['hh']/13;  }
+$sdchhjn += $rch2;
+$sdhhhjn += $rhh2;
+$chsd=0; $hhsd=0;
+for($mst=1;$mst<=$tgl;$mst++){$tgl2='tgl'.$mst;
+		$chj2 = mysqli_query($conn, "SELECT 
+		SUM(CASE WHEN tahun='$thn1' and periode='$msb' and estate='$pu' and id_detail='CHJN' THEN $tgl2 ELSE 0 END) AS ch,
+		SUM(CASE WHEN tahun='$thn1' and periode='$msb' and estate='$pu' and id_detail='HHJN' THEN $tgl2 ELSE 0 END) AS hh FROM db_curah_hujan ");
+while ($tp2 = mysqli_fetch_array($chj2)){ $chsd += $tp2['ch']; $hhsd += $tp2['hh'];  } } }
+$tchhjn += $chsd;
+$thhhjn += $hhsd;
+if($pu=='BGA'){$chsbi = $sdchhjn; $hhsbi = $sdhhhjn; }else{$chsbi = $tchhjn; $hhsbi = $thhhjn;}
+
+$hrn2 = mysqli_query($conn, "SELECT sum($ptg1) as ptg1 FROM db_curah_hujan WHERE tahun='$thn1' and periode='$bln1' and estate='$pu' and id_detail='CHJN' ");	
+while ($hr2 = mysqli_fetch_array($hrn2)){$hi = $hr2['ptg1']; }
+?>
+<td style="vertical-align:middle;text-align:center;width:40">(Mm)</td>
+<td style="vertical-align:middle;text-align:right;width:40"><?php echo number_format($hi,0,",",".") ?></td> 
+<td style="vertical-align:middle;text-align:right;width:40"><?php echo number_format($chsdi,0,",",".") ?></td> 
+<td style="vertical-align:middle;text-align:right;width:40"><?php echo number_format($chsbi,0,",",".") ?></td> 
+<td style="vertical-align:middle;text-align:right;width:320"></td> 
+<tr style="border: 1px solid black">
+<td style="vertical-align:middle;text-align:center;width:40">(Hari)</td>
+<td style="vertical-align:middle;text-align:right;width:40"></td> 
+<td style="vertical-align:middle;text-align:right;width:40"><?php echo round($hhsdi,0) ?></td> 
+<td style="vertical-align:middle;text-align:right;width:40"><?php echo round($hhsbi,0) ?></td> 
+<td style="vertical-align:middle;text-align:right;width:320"></td>
+</tr>
+</tbody>
+</table>
+
+<br>                     
+<table id="example2" class="element table-bordered" width="100%">
+<thead class="bg-primary">
+<tr class="text-white" style="border: 1px solid black">
+<th class="text-white bg-primary" style="vertical-align:middle;text-align:center" rowspan="2">UNIT</th>
+<th style="vertical-align:middle;text-align:center" colspan="7">Curah Hujan Harian (mm)</th>
+<th style="vertical-align:middle;text-align:center" colspan="3">Rekapitulasi</th>
+<tr class="text-white" style="border: 1px solid black">
+<?php
+if($w0<=7){$wa = 1; $wb = 7;}else{$wa = $w0-6; $wb = $w0;}
+for($ms = $wa; $ms<=$wb;$ms++){
+$fr0 = mysqli_query($conn, "SELECT * FROM db_tgl WHERE tahun='$thn1' and periode='$bln1' and tgl='$ms' ");	
+while ($fr = mysqli_fetch_array($fr0)){$ml = $fr['ket']; }
+if($ml=='M' or $ml=='L'){$tm = '#F00'; $tm2='';}else{$tm=''; $tm2='';}	
+echo '<th style="vertical-align:middle;color:'.$tm.';background:'.$tm2.';text-align:center"><strong>Tgl<br>'.$ms.'</strong></th>'; } ?>
+<th style="vertical-align:middle;text-align:center">Total<br>sdhi<br>(mm)</th>
+<th style="vertical-align:middle;text-align:center">Hari<br>hujan<br>(day)</th>
+<th style="vertical-align:middle;text-align:center">Dry<br>Spell<br>Day(s)</th>
+</tr>
+</thead>
+<tbody>
+<?php 
+$sd = str_replace("tgl","",$ptg1);
+if($pu=='BGA'){
+	$rg = mysqli_query($conn, "SELECT * from db_region where (rank='AREA' and left(ar_ch,4)='Area') or rank='LOK' ");
+}elseif(substr($pu,0,3)=='KAL' or substr($pu,0,3)=='RIA'){
+	$rg = mysqli_query($conn, "SELECT * from db_region where (rank='AREA' and left(ar_ch,4)='Area' and lokasi='$pu') or nama_region='$pu' ");	
+}else{
+	$rg = mysqli_query($conn, "SELECT * from db_region where ar_ch='$pu2' and (rank='AREA' and left(ar_ch,4)='Area') ");}
+
+while ($tp = mysqli_fetch_array($rg)){ $region = str_replace('Area_','',$tp['ar_ch']);
+$hr = 0; $dry=0; $dry2=array();
+for ($d = 1; $d<=$sd; $d++){$jhr = 'tgl'.$d;
+$jh = mysqli_query($conn, "SELECT $jhr as jhr FROM db_curah_hujan where tahun='$thn1' and periode='$bln1' and estate='$region' and id_detail='CHJN' ");
+while ($tjh = mysqli_fetch_array($jh)){ 
+
+if($tjh['jhr']==0){$hr=$hr; $dry=$dry+1;}else{$hr++; $dry=0;} $dry2[] = array('dta' => $dry); }
+}
+// BUAT TOTAL PER BGA|KALTENG|KALBAR|RIAU
+sort($dry2);
+foreach($dry2 as $key=>$val){$data = $val['dta'];}
+?>
+<tr style="border: 1px solid black">
+<td style="vertical-align:middle;text-align:center;width:10;border-bottom:<?php echo $bb ?>"><?php echo $region; ?></td> 
+<?php 
+$rkp = mysqli_query($conn, "SELECT sum($tsdhi) as sd FROM db_curah_hujan where tahun='$thn1' and periode='$bln1' and ket='Area' and id_detail='CHJN' ");
+while ($rk = mysqli_fetch_array($rkp)){ $total_sdhi = $rk['sd']/13;  }
+
+if($w0<=7){$wa = 1; $wb = 7;}else{$wa = $w0-6; $wb = $w0;}
+for($ms = $wa; $ms<=$wb;$ms++){$tgl = 'tgl'.$ms;
+$fr0 = mysqli_query($conn, "SELECT sum($tgl) as tgl,sum($tsdhi) as sdhi FROM db_curah_hujan WHERE tahun='$thn1' and periode='$bln1' and estate='$region' and id_detail='CHJN' ");	
+while ($fr = mysqli_fetch_array($fr0)){$hi = $fr['tgl']; $area_sdhi = $fr['sdhi']; if($hi==0){$wi = '#FFF';}else{$wi='';} ?>
+<td style="vertical-align:middle;color:<?php echo $wi ?>;text-align:right"><?php echo round($hi,0) ?></td>
+<?php } }
+
+if($region == 'BGA'){$sdhi = $total_sdhi;}else{$sdhi = $area_sdhi;}
+?>
+<td style="vertical-align:middle;text-align:right;width:60"><?php if($sdhi==0){echo '';}else{echo number_format(round($sdhi,0),0,",",".");} ?></td> 
+<td style="vertical-align:middle;text-align:center;width:60"><?php if($hr==0){echo '';}else{echo $hr;} ?></td> 
+<td style="vertical-align:middle;text-align:center;width:60"><?php if($data==0){echo '';}else{echo $data;} ?></td> 
+</tr>
+<?php } ?>
+</tbody>
+</table>
+</div></div></div>
+
+<div class="col-lg-6">
+<div class="card">
+<div class="card-body">
+<h5><u>Historis Curah Hujan Setahun (<?php echo ch($pu) ?>)</u> </h5>
+<div id="Curah_hujan2" ></div>
+<br>
+<div class="table-responsive">                                
+<table id="example3" class="element table-bordered" width="100%"> 
+<thead class="bg-primary">
+<tr class="text-white" style="border: 1px solid black">
+<th style="vertical-align:middle;text-align:center"></th>
+<?php for($msb=1;$msb<=$bln1;$msb++){ 
+if($msb==10){$bln = 'OKT';}elseif($msb==11){$bln = 'NOV';}elseif($msb==12){$bln = 'DEC';}else{$bln = ba($msb);}
+?>
+<th style="vertical-align:middle;text-align:center"><?php echo ucwords($bln) ?></th>
+<?php } ?>
+</tr>
+</thead>
+<tbody>
+<td style="vertical-align:middle;text-align:center;width:40">(Mm)</td>
+<?php
+$thjn = 0; $sdhjn = 0;
+for($msb=1;$msb<=$bln1;$msb++){$btg='b'.$msb; if($msb==$bln1){$tgl=$w0; $sd = sdhi($w0);}else{$tgl=31; $sd = sbln($tgl);}
+$rkp = mysqli_query($conn, "SELECT sum($sd) as sd FROM db_curah_hujan where tahun='$thn1' and periode='$msb' and ket='Area' and id_detail='CHJN' ");
+while ($rk = mysqli_fetch_array($rkp)){ $rk2 = $rk['sd']/13;  }
+$sdhjn += $rk2;
+$tchsd=0;
+for($mst=1;$mst<=$tgl;$mst++){$tgl2='tgl'.$mst;
+$chj2 = mysqli_query($conn, "SELECT sum($tgl2) as tgl2 FROM db_curah_hujan where tahun='$thn1' and periode='$msb' and estate='$pu' and id_detail='CHJN' ");
+while ($tp2 = mysqli_fetch_array($chj2)){ $tchsd += $tp2['tgl2'];  } }
+$thjn += $chsd;
+if($pu=='BGA'){$chsd = $rk2;}else{$chsd = $tchsd;} ?>
+<td style="vertical-align:middle;text-align:right;width:40"><?php echo number_format($chsd,0,",",".") ?></td>
+<?php } ?>
+<tr style="border: 1px solid black">
+<td style="vertical-align:middle;text-align:center;width:40">(Hari)</td>
+<?php
+$thjn = 0; $sdhjn = 0;
+for($msb=1;$msb<=$bln1;$msb++){$btg='b'.$msb; if($msb==$bln1){$tgl=$w0; $sd = sdhi($w0);}else{$tgl=31; $sd = sbln($tgl);}
+$rkp = mysqli_query($conn, "SELECT sum($sd) as sd FROM db_curah_hujan where tahun='$thn1' and periode='$msb' and ket='Area' and id_detail='HHJN' ");
+while ($rk = mysqli_fetch_array($rkp)){ $rk2 = $rk['sd']/13;  }
+$sdhjn += $rk2;
+$tchsd=0;
+for($mst=1;$mst<=$tgl;$mst++){$tgl2='tgl'.$mst;
+$chj2 = mysqli_query($conn, "SELECT sum($tgl2) as tgl2 FROM db_curah_hujan where tahun='$thn1' and periode='$msb' and estate='$pu' and id_detail='HHJN' ");
+while ($tp2 = mysqli_fetch_array($chj2)){ $tchsd += $tp2['tgl2'];  } }
+$thjn += $chsd;
+if($pu=='BGA'){$chsd = $rk2;}else{$chsd = $tchsd;} ?>
+<td style="vertical-align:middle;text-align:right;width:40"><?php echo number_format($chsd,0,",",".") ?></td>
+<?php } ?>
+</tr>
+</tbody>
+</table>
+</div>
+<br>
+<div class="table-responsive">
+<table id="example4" class="element table-bordered" width="100%">
+<thead class="bg-primary">
+<tr class="text-white" style="border: 1px solid black">
+<th class="text-white bg-primary" style="vertical-align:middle;text-align:center" rowspan="2">UNIT</th>
+<th style="vertical-align:middle;text-align:center" colspan="<?php echo $bln1+1 ?>">Rainfall (mm)</th>
+<th style="vertical-align:middle;text-align:center" colspan="<?php echo $bln1+1 ?>">Rainday</th>
+<tr class="text-white" style="border: 1px solid black">
+<?php for($ms = 1; $ms<=$bln1;$ms++){$bg = 'b'.$ms; 
+if($ms==10){$bln = 'OKT';}elseif($ms==11){$bln = 'NOV';}elseif($ms==12){$bln = 'DEC';}else{$bln = ba($ms);}	 
+echo '<th style="vertical-align:middle;text-align:center">'.$bln.'</th>'; } ?>
+<th style="vertical-align:middle;text-align:center"><br>sd.Bi<br><br></th>
+<?php for($ms = 1; $ms<=$bln1;$ms++){$bg = 'b'.$ms;	
+if($ms==10){$bln = 'OKT';}elseif($ms==11){$bln = 'NOV';}elseif($ms==12){$bln = 'DEC';}else{$bln = ba($ms);}	  
+echo '<th style="vertical-align:middle;text-align:center">'.$bln.'</th>'; } ?>
+<th style="vertical-align:middle;text-align:center"><br>sd.Bi<br><br></th>
+</tr>
+</thead>
+<tbody>
+<?php 
+if($pu=='BGA'){
+	$rg = mysqli_query($conn, "SELECT * from db_region where (rank='AREA' and left(ar_ch,4)='Area') or rank='LOK' ");
+}elseif(substr($pu,0,3)=='KAL' or substr($pu,0,3)=='RIA'){
+	$rg = mysqli_query($conn, "SELECT * from db_region where (rank='AREA' and left(ar_ch,4)='Area' and lokasi='$pu') or nama_region='$pu' ");	
+}else{
+	$rg = mysqli_query($conn, "SELECT * from db_region where ar_ch='$pu2' and (rank='AREA' and left(ar_ch,4)='Area') ");}
+while ($tp = mysqli_fetch_array($rg)){ $region = str_replace('Area_','',$tp['ar_ch']); $msum = msum($region);?>
+<tr style="border: 1px solid black">
+<td style="vertical-align:middle;text-align:center;width:10;border-bottom:<?php echo $bb ?>"><?php echo $region; ?></td> 
+<?php 
+if($region=='KALTENG' or $region=='KALBAR' or $region=='RIAU' or substr($region,0,3)=='REG'){$sket='Region';}else{$sket='Area';}
+$bagi_hh = hh_ch($region);
+$thjn = 0; $sdhjn = 0;
+for($msb=1;$msb<=$bln1;$msb++){$btg='b'.$msb; if($msb==$bln1){$tgl=$w0; $sd = sdhi($w0);}else{$tgl=31; $sd = sbln($tgl);}
+$rkp = mysqli_query($conn, "SELECT sum($sd) as sd FROM db_curah_hujan where tahun='$thn1' and periode='$msb' and ket='Area' and id_detail='CHJN' ");
+while ($rk = mysqli_fetch_array($rkp)){ $rk2 = $rk['sd']/$bagi_hh;  }
+$sdhjn += $rk2;
+ $chsd=0;
+for($mst=1;$mst<=$tgl;$mst++){$tgl2='tgl'.$mst;
+$chj2 = mysqli_query($conn, "SELECT sum($tgl2) as tgl2 FROM db_curah_hujan where tahun='$thn1' and periode='$msb' and estate='$region' and id_detail='CHJN' ");
+while ($tp2 = mysqli_fetch_array($chj2)){ $chsd += $tp2['tgl2'];  }
+}
+$thjn += $chsd;
+if($chsd>0 and $chsd<=100 ){
+$fp0 = '#000'; $wp0 = '#FF0';}//kuning
+elseif($chsd>100 and $chsd<=300 ){
+$fp0 = '#000'; $wp0 = '#0F0';}//biru
+elseif($chsd>300 and $chsd<=500 ){
+$fp0 = '#FFF'; $wp0 = '#F36';}//merah
+elseif($chsd>500 ){$fp0 = '#FFF'; $wp0 = '#F00';}//Merah tua
+else{$fp0 = '#FFF'; $wp0 = '';}
+if($region=='BGA'){$curah_hujan = $rk2;}else{$curah_hujan = $chsd;}
+echo '<td style="vertical-align:middle;text-align:right;background:'.$wp0.';color:'.$fp0.'">'.number_format($curah_hujan,0).'</td>'; 
+} 
+if($region=='BGA'){$sd_hujan = $sdhjn;}else{$sd_hujan = $thjn;}
+echo '<td style="vertical-align:middle;text-align:right">'.number_format($sd_hujan,0).'</td>'; 
+?>
+
+
+
+<?php 
+$thjn = 0; $sdhjn = 0;
+for($msb=1;$msb<=$bln1;$msb++){$btg='b'.$msb; if($msb==$bln1){$tgl=$w0; $sd = sdhi($w0);}else{$tgl=31; $sd = sbln($tgl);}
+$rkp = mysqli_query($conn, "SELECT sum($sd) as sd FROM db_curah_hujan where tahun='$thn1' and periode='$msb' and ".$msum." and id_detail='HHJN' ");
+while ($rk = mysqli_fetch_array($rkp)){ $rk2 = $rk['sd']/$bagi_hh;  }
+$sdhjn += $rk2;
+ $chsd=0;
+for($mst=1;$mst<=$tgl;$mst++){$tgl2='tgl'.$mst;
+$chj2 = mysqli_query($conn, "SELECT sum($tgl2) as tgl2 FROM db_curah_hujan where tahun='$thn1' and periode='$msb' and estate='$region' and id_detail='HHJN' ");
+while ($tp2 = mysqli_fetch_array($chj2)){ $chsd += $tp2['tgl2'];  }
+}
+$thjn += $chsd;
+
+if($region=='BGA' or $region=='KALTENG' or $region=='KALBAR' or $region=='RIAU'){$hari_hujan = $rk2;}else{$hari_hujan = $chsd; }
+echo '<td style="vertical-align:middle;text-align:right">'.number_format($hari_hujan,0).'</td>'; //number_format($hari_hujan,0)
+} 
+if($region=='BGA' or $region=='KALTENG' or $region=='KALBAR' or $region=='RIAU'){$sd_hh = $sdhjn;}else{$sd_hh = $thjn;}
+echo '<td style="vertical-align:middle;text-align:right">'.number_format($sd_hh,0).'</td>'; 
+?>
+ </tr>
+ <?php  } ?>
+ </tbody>
+</table> 
+</div>                               
+</div></div></div>
+</div></div></section>
+
+<!-- <figure class="highcharts-figure">
+    <div id="container"></div>
+</figure> -->
+
+<?php $fr1 = mysqli_query($conn, "SELECT * FROM db_tgl WHERE tahun='$thn1' and periode='$bln2' and ket<>'M' and ket<>'L' ");	
+while ($fg1 = mysqli_fetch_array($fr1)){$result1[] = $fg1; }
+for($ms = 1; $ms<=$w0;$ms++){	
+$fr2 = mysqli_query($conn, "SELECT * FROM db_tgl WHERE tahun='$thn1' and periode='$bln1' and tgl='$ms' and ket<>'M' and ket<>'L'  ");	
+while ($fg2 = mysqli_fetch_array($fr2)){$result2[] = $fg2;   } }
+
+for($ms = 1; $ms<=$bln1;$ms++){	
+$fr3 = mysqli_query($conn, "SELECT * FROM db_tgl WHERE tahun='$thn1' and periode='$ms' and ket<>'M' and ket<>'L'  ");	
+while ($fg3 = mysqli_fetch_array($fr3)){$result3[] = $fg3;   } } 
+?>
+
+<script>
+//=====================================================
+        var options = {
+          series: [{
+          name: 'Standar',
+          type: 'line',
+          data: [<?php 
+	foreach($result1 as $a3){ $act3 = 'tgl'.$a3['tgl']; 
+	$ac3 = mysqli_query($conn, "SELECT sum($act3) as act3 FROM db_curah_hujan WHERE tahun='$thn1' and periode='$bln2' and estate='$pu' and id_detail='CHJN' "); 
+	while ($nb3 = mysqli_fetch_array($ac3)){ if($nb3['act3']>0){echo '20,';} } } 
+	foreach($result2 as $a4){ $act4 = 'tgl'.$a4['tgl'];
+	$ac4 = mysqli_query($conn, "SELECT sum($act4) as act4 FROM db_curah_hujan WHERE tahun='$thn1' and periode='$bln1' and estate='$pu' and id_detail='CHJN' ");	
+	while ($nb4 = mysqli_fetch_array($ac4)){ if($nb4['act4']>0){echo '20,';} } }
+		  ?>]
+        }, {
+          name: 'Aktual',
+          type: 'column',
+          data: [<?php 
+	foreach($result1 as $a5){ $act5 = 'tgl'.$a5['tgl']; 
+	$ac5 = mysqli_query($conn, "SELECT sum($act5) as act5 FROM db_curah_hujan WHERE tahun='$thn1' and periode='$bln2' and estate='$pu' and id_detail='CHJN' "); 
+	while ($nb5 = mysqli_fetch_array($ac5)){ if($nb5['act5']>0){echo round($nb5['act5'],2).',';} } } 
+	foreach($result2 as $a6){ $act6 = 'tgl'.$a6['tgl']; 
+	$ac6 = mysqli_query($conn, "SELECT sum($act6) as act6 FROM db_curah_hujan WHERE tahun='$thn1' and periode='$bln1' and estate='$pu' and id_detail='CHJN' "); 
+	while ($nb6 = mysqli_fetch_array($ac6)){ if($nb6['act6']>0){echo round($nb6['act6'],2).',';} } }  		  
+		   ?>]
+        }],
+        chart: { height: 300, type: 'line', stacked: false },
+		toolbar: {show: false},
+        dataLabels: { enabled: false },
+        stroke: { width: [3, 0],curve: 'smooth' },
+		colors: ['#FF0000', '#008FFB'],
+        xaxis: { categories: [<?php 
+	foreach($result1 as $a1){ $act1 = 'tgl'.$a1['tgl']; 
+	$ac1 = mysqli_query($conn, "SELECT sum($act1) as act1 FROM db_curah_hujan WHERE tahun='$thn1' and periode='$bln2' and estate='$pu' and id_detail='CHJN' "); 
+	while ($nb1 = mysqli_fetch_array($ac1)){ if($nb1['act1']>0){echo str_replace("tgl","",$act1).',';} } } 
+	foreach($result2 as $a2){ $act2 = 'tgl'.$a2['tgl'];
+	$ac2 = mysqli_query($conn, "SELECT sum($act2) as act2 FROM db_curah_hujan WHERE tahun='$thn1' and periode='$bln1' and estate='$pu' and id_detail='CHJN' ");	
+	while ($nb2 = mysqli_fetch_array($ac2)){ if($nb2['act2']>0){echo str_replace("tgl","",$act2).',';} } }
+		 ?>], },
+        yaxis: [ {
+            axisTicks: {  show: true, },
+            axisBorder: { show: true,  color: '#008FFB'  },
+            labels: { style: { colors: '#008FFB', } },
+            title: { text: "Curah Hujan (mm)",style: { color: '#008FFB',} },
+            tooltip: { enabled: true } } ],
+        legend: {position: 'top', horizontalAlign: 'left',  offsetX: 40 },
+        grid: {yaxis: { lines: { show: false, } }, xaxis: { lines: { show: false, } } },		
+        fill: {
+          opacity: [0.85, 0.25, 1],
+          gradient: {
+            inverseColors: false,
+            shade: 'light',
+            type: "vertical",
+            opacityFrom: 0.85,
+            opacityTo: 0.55,
+            stops: [0, 100, 100, 100]
+          }
+        },		
+
+        plotOptions: { bar: { dataLabels: { orientation: 'vertical', position: 'top' } } },		
+		dataLabels: { position: 'top', enabled: true, enabledOnSeries: [1], background: {enabled: false}, style: { fontSize: '11pt', colors: ['#000'] }, //, colors: ['#000']
+    	horizontal: true, dropShadow: { enabled: false } },
+        };
+
+        var chart = new Highcharts.chart(document.querySelector("#Curah_hujan1"), options);
+        chart.render();
+//=====================================================
+var options = { series: [{
+          name: ' Standar', type: 'line',
+          data: [
+	<?php	foreach($result3 as $a4){ $act4 = 'tgl'.$a4['tgl']; $bl4 = $a4['periode'];
+	$ac4 = mysqli_query($conn, "SELECT sum($act4) as act4 FROM db_curah_hujan WHERE tahun='$thn1' and periode='$bl4' and estate='$pu' and id_detail='CHJN' ");	
+	while ($nb4 = mysqli_fetch_array($ac4)){ if($nb4['act4']>0){echo '20,';} } } ?>
+		  ] },{
+          name: ' Aktual', type: 'line',
+          data: [
+	<?php 	foreach($result3 as $a6){ $act6 = 'tgl'.$a6['tgl']; $bl6 = $a6['periode'];
+	$ac6 = mysqli_query($conn, "SELECT sum($act6) as act6 FROM db_curah_hujan WHERE tahun='$thn1' and periode='$bl6' and estate='$pu' and id_detail='CHJN' "); 
+	while ($nb6 = mysqli_fetch_array($ac6)){ if($nb6['act6']>0){echo round($nb6['act6'],2).',';} } }  ?>		  
+		  ] }],
+        chart: { height: 300, type: 'line', stacked: false, },
+		toolbar: {show: false},
+		colors: ['#FF0000', '#00E396'],
+		grid: {yaxis: { lines: { show: false, } }, xaxis: { lines: { show: false, } } },
+        stroke: { width: [4, 2],curve: 'smooth' },
+		legend: {position: 'top', horizontalAlign: 'left' },
+        plotOptions: { bar: { dataLabels: { orientation: 'vertical', position: 'top' } } },
+		dataLabels: { position: 'top', enabled: false, enabledOnSeries: [1], background: {enabled: false}, style: { fontSize: '10pt', colors: ['#000'] }, //
+    	horizontal: true, dropShadow: { enabled: false } },
+		fill: {opacity: 1},	
+        labels: [
+	<?php 	foreach($result3 as $a2){ $act2 = 'tgl'.$a2['tgl']; $bl2 = $a2['periode'];
+	$ac2 = mysqli_query($conn, "SELECT sum($act2) as act2 FROM db_curah_hujan WHERE tahun='$thn1' and periode='$bl2' and estate='$pu' and id_detail='CHJN' ");	
+	while ($nb2 = mysqli_fetch_array($ac2)){ if($nb2['act2']>0){echo str_replace("tgl","",$act2).',';} } } ?>
+		],
+		markers: {fillColors: ['#800000', '#775DD0'] },
+        markers: { size: 0},
+		xaxis: {type: 'date', lines: { show: false}, labels: { show: false } }, 
+        yaxis: { title: { text: ' Curah Hujan (mm)', }  }, // , max: 10
+        tooltip: {
+          shared: true,
+          intersect: false, y: {
+            formatter: function (y) {
+              if (typeof y !== "undefined") {
+                return y + " mm"; }
+              return y; } } }  };
+
+        var chart = new Highcharts.chart(document.querySelector("#Curah_hujan2"), options);
+        chart.render();	
+		
+</script>
