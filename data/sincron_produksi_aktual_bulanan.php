@@ -226,9 +226,35 @@ if (isset($_GET['sync_blok']) && $_GET['sync_blok'] == 1) {
             echo '<div class="card p-3 shadow-sm">';
             echo '<div class="d-flex justify-content-between align-items-center mb-3">';
             echo '<h5 class="m-0">Preview Data Produksi Blok (Akan Diinsert)</h5>';
+            
+            echo '<div class="d-flex gap-2 align-items-center">';
+            if (!isset($_GET['save_blok']) || $_GET['save_blok'] != 1) {
+                echo '<form method="GET" action="" class="m-0">';
+                foreach ($_GET as $key => $val) {
+                    if ($key != 'save_blok') {
+                        echo '<input type="hidden" name="'.htmlspecialchars($key).'" value="'.htmlspecialchars($val).'">';
+                    }
+                }
+                echo '<input type="hidden" name="save_blok" value="1">';
+                echo '<button type="submit" class="btn btn-success btn-sm"><i class="bi bi-save"></i> Simpan Data ke Database</button>';
+                echo '</form>';
+            }
+            echo '<div class="input-group input-group-sm" style="width: auto;">';
+            echo '<span class="input-group-text">Export</span>';
+            echo '<select id="exportFormatBlok" class="form-select form-select-sm" style="min-width:140px;">';
+            echo '<option value="" selected>--</option>';
+            echo '<option value="1">Excel Indonesia</option>';
+            echo '<option value="2">Excel English</option>';
+            echo '</select>';
+            echo '<span class="input-group-text" style="cursor:pointer;" onclick="doExportBlok()">';
+            echo '<i class="bi bi-download"></i>';
+            echo '</span>';
+            echo '</div>';
+            echo '</div>'; // close d-flex gap-2
+            
             echo '</div>';
             echo '<div style="max-height: 500px; overflow-y: auto;">';
-            echo '<table class="table table-bordered table-striped table-hover m-0">';
+            echo '<table id="previewTableBlok" class="table table-bordered table-striped table-hover m-0">';
             echo '<thead class="table-dark" style="position: sticky; top: 0; z-index: 1;">';
             echo '<tr>';
             echo '<th>Tahun</th>';
@@ -267,19 +293,66 @@ if (isset($_GET['sync_blok']) && $_GET['sync_blok'] == 1) {
             echo '</table>';
             echo '</div>'; // close table responsive
             
+?>
+<script>
+function doExportBlok(){
+	var f = document.getElementById("exportFormatBlok").value;
+	if(f == ""){
+		document.getElementById("exportFormatBlok").focus();
+		return;
+	}
+	var locale = (f == "1") ? "id" : "en";
+	exportTableToExcelBlok("previewTableBlok", "Data_Produksi_Blok_<?php echo $month . '_' . $year; ?>", locale);
+}
+
+function exportTableToExcelBlok(tableID, filename, locale){
+	var table = document.getElementById(tableID);
+	var cloneTable = table.cloneNode(true);
+	
+	cloneTable.setAttribute("border", "1");
+	
+	var ths = cloneTable.querySelectorAll("th");
+	for(var i=0; i<ths.length; i++){
+		ths[i].style.backgroundColor = "#d3d3d3"; 
+		ths[i].style.color = "black";
+	}
+
+	// Konversi format angka jika Indonesia
+	if(locale == "id"){
+		var tds = cloneTable.querySelectorAll("td");
+		for(var i=0; i<tds.length; i++){
+			var txt = tds[i].innerText.trim();
+			var numCheck = txt.replace(/,/g, "");
+			if(!isNaN(numCheck) && numCheck !== "" && /[0-9]/.test(txt)){
+				var parts = numCheck.split(".");
+				var intPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+				var decPart = parts.length > 1 ? parts[1] : "";
+				tds[i].innerText = decPart ? intPart + "," + decPart : intPart;
+			}
+		}
+	}
+
+	var html = '<html xmlns:x="urn:schemas-microsoft-com:office:excel">';
+	html += '<head><meta charset="UTF-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet>';
+	html += '<x:Name>Sheet 1</x:Name>';
+	html += '<x:WorksheetOptions><x:Panes></x:Panes></x:WorksheetOptions></x:ExcelWorksheet>';
+	html += '</x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--></head><body>' + cloneTable.outerHTML + '</body></html>';
+	
+	var url = "data:application/vnd.ms-excel;base64," + btoa(unescape(encodeURIComponent(html)));
+	var downloadLink = document.createElement("a");
+	downloadLink.href = url;
+	var suffix = (locale == "id") ? "_ID" : "_EN";
+	downloadLink.download = filename ? filename + suffix + ".xls" : "data.xls";
+	document.body.appendChild(downloadLink);
+	downloadLink.click();
+	document.body.removeChild(downloadLink);
+}
+</script>
+<?php
+            
             // TOMBOL SAVE
             if (!isset($_GET['save_blok']) || $_GET['save_blok'] != 1) {
-                echo '<div class="text-end mt-3">';
-                echo '<form method="GET" action="">';
-                foreach ($_GET as $key => $val) {
-                    if ($key != 'save_blok') {
-                        echo '<input type="hidden" name="'.htmlspecialchars($key).'" value="'.htmlspecialchars($val).'">';
-                    }
-                }
-                echo '<input type="hidden" name="save_blok" value="1">';
-                echo '<button type="submit" class="btn btn-success"><i class="bi bi-save"></i> Simpan Data Blok ke Database</button>';
-                echo '</form>';
-                echo '</div>';
+                // Form dan tombol simpan sudah dipindahkan ke atas tabel
             } else {
                 // PROSES INSERT
                 $jml_data = count($merged);
@@ -295,8 +368,10 @@ if (isset($_GET['sync_blok']) && $_GET['sync_blok'] == 1) {
                     $pt = intval($t / $jml_data * 50) . '%'; // 50% for insert phase
                     echo '<script>
                         document.getElementById("progress").innerHTML = "<div style=\"width: ' . $pt . '; height:30px; border-radius: 2em; border: 1px solid #089975; box-shadow: 1px 1px 1px 4px #fff; padding: 1px; color: white; font-size: 15px; text-align: right; line-height: 25px; background-color:#006;\">' . $pt . '&nbsp;</div>";
-                        document.getElementById("isian").innerHTML = "INSERT ' . $item['Blok'] . ' : ' . $t . ' dari ' . $jml_data . ' ";
+                        document.getElementById("isian").innerHTML = "INSERT MONTHLY REPORT ' . $item['Blok'] . ' : ' . $t . ' dari ' . $jml_data . ' ";
                     </script>';
+                    if (ob_get_level()) ob_flush();
+                    flush();
 
                     $tahun   = $item['Tahun'];
                     $estate  = $item['Estate'];
@@ -323,6 +398,8 @@ if (isset($_GET['sync_blok']) && $_GET['sync_blok'] == 1) {
 
                 if ($success) {
                     echo '<script>document.getElementById("isian").innerHTML = "Mengkalkulasi Growth & Yields...";</script>';
+                    if (ob_get_level()) ob_flush();
+                    flush();
                     
                     $fields_blok = [];
                     $fields_blok2 = [];
@@ -336,13 +413,37 @@ if (isset($_GET['sync_blok']) && $_GET['sync_blok'] == 1) {
                     $sum_prod2 = implode("+", $fields_blok2);
                     $sum_ton = implode("+", $fields_blok_tl);
 
+                    echo '<script>document.getElementById("isian").innerHTML = "Mengambil data blok THI...";</script>';
+                    if (ob_get_level()) ob_flush();
+                    flush();
+
                     $tbl_produksi_blok_thi = mysqli_query($conn_monthly, "SELECT a.estate, a.divisi, a.blok, a.luas_tanam, sum($sum_prod) as sdbi_thi, b.luas,sum($sum_ton) as sdbi_thl FROM tbl_produksi_blok a LEFT JOIN tbl_produksi_blok_tl b ON a.estate=b.estate AND a.blok=b.blok AND a.tahun=b.tahun WHERE a.tahun='$year' GROUP BY a.estate,a.blok");
                     
+                    echo '<script>document.getElementById("isian").innerHTML = "Mengambil data blok SDBI...";</script>';
+                    if (ob_get_level()) ob_flush();
+                    flush();
+
                     $tbl_produksi_blok_sdbi = mysqli_query($conn_monthly, "SELECT estate, divisi, blok, luas_tanam,tt, sum($sum_prod2) as sdbi_thi,SUM(luas_after_rpt) as luas_after_replanting FROM tbl_produksi_blok WHERE tahun='$year' GROUP BY estate,blok");
 
                     $tbl_produksi_blok = mysqli_query($conn_monthly, "SELECT tahun,tt, SUM($sum_prod2) as sdbi_thi, SUM(luas_after_rpt) as luas_after_replanting FROM tbl_produksi_blok WHERE tahun='$year' GROUP BY tt");
 
+                    echo '<script>document.getElementById("isian").innerHTML = "Menghitung Growth...";</script>';
+                    if (ob_get_level()) ob_flush();
+                    flush();
+
+                    $thi_count = mysqli_num_rows($tbl_produksi_blok_thi);
+                    $thi_i = 0;
                     foreach ($tbl_produksi_blok_thi as $row) {
+                        $thi_i++;
+                        if ($thi_i % 200 == 0 || $thi_i == $thi_count) {
+                            $pt_g = intval(50 + ($thi_i / $thi_count * 15)) . '%';
+                            echo '<script>
+                                document.getElementById("progress").innerHTML = "<div style=\"width: ' . $pt_g . '; height:30px; border-radius: 2em; border: 1px solid #089975; box-shadow: 1px 1px 1px 4px #fff; padding: 1px; color: white; font-size: 15px; text-align: right; line-height: 25px; background-color:#006;\">' . $pt_g . '&nbsp;</div>";
+                                document.getElementById("isian").innerHTML = "Menghitung Growth: ' . $thi_i . ' / ' . $thi_count . '";
+                            </script>';
+                            if (ob_get_level()) ob_flush();
+                            flush();
+                        }
                         $estate = $row['estate'];
                         $blok = $row['blok'];
                         $yield_blok = bagi($row['sdbi_thi'], $row['luas_tanam']);
@@ -367,6 +468,11 @@ if (isset($_GET['sync_blok']) && $_GET['sync_blok'] == 1) {
                         if (!mysqli_query($conn_monthly, $update)) { $success = false; }
                     }
 
+                    echo '<script>document.getElementById("isian").innerHTML = "Menghitung Std Low Yield...";</script>';
+                    if (ob_get_level()) ob_flush();
+                    flush();
+
+                    // Index data_insert_std by 'tt' for O(1) lookup (instead of O(n) nested loop)
                     $data_insert_std = [];
                     foreach ($tbl_produksi_blok as $key => $row_prod) {
                         $luas = $row_prod['luas_after_replanting'];
@@ -383,7 +489,8 @@ if (isset($_GET['sync_blok']) && $_GET['sync_blok'] == 1) {
                         $update = "UPDATE tbl_std_low_yield set luas_tanam= '$luas', prod$month= '$jumlah_prod_sbi',yieldsbi$month= '$yieldsbi',stdlow$month= '$stdlow' WHERE tt='$tt_val' AND tahun='$year'";
                         if (!mysqli_query($conn_monthly, $update)) { $success = false; }
 
-                        $data_insert_std[$key] = [
+                        // Index by 'tt' for fast lookup
+                        $data_insert_std[$tt_val] = [
                             'tahun' => $row_prod['tahun'],
                             'bulan' => $month,
                             'tt' => $tt_val,
@@ -394,7 +501,23 @@ if (isset($_GET['sync_blok']) && $_GET['sync_blok'] == 1) {
                         ];
                     }
 
+                    echo '<script>document.getElementById("isian").innerHTML = "Menghitung Low Yield per Blok...";</script>';
+                    if (ob_get_level()) ob_flush();
+                    flush();
+
+                    $sdbi_count = mysqli_num_rows($tbl_produksi_blok_sdbi);
+                    $sdbi_i = 0;
                     foreach ($tbl_produksi_blok_sdbi as $key => $row_prod) {
+                        $sdbi_i++;
+                        if ($sdbi_i % 200 == 0 || $sdbi_i == $sdbi_count) {
+                            $pt_ly = intval(65 + ($sdbi_i / $sdbi_count * 15)) . '%';
+                            echo '<script>
+                                document.getElementById("progress").innerHTML = "<div style=\"width: ' . $pt_ly . '; height:30px; border-radius: 2em; border: 1px solid #089975; box-shadow: 1px 1px 1px 4px #fff; padding: 1px; color: white; font-size: 15px; text-align: right; line-height: 25px; background-color:#006;\">' . $pt_ly . '&nbsp;</div>";
+                                document.getElementById("isian").innerHTML = "Menghitung Low Yield: ' . $sdbi_i . ' / ' . $sdbi_count . '";
+                            </script>';
+                            if (ob_get_level()) ob_flush();
+                            flush();
+                        }
                         $estate = $row_prod['estate'];
                         $blok = $row_prod['blok'];
                         if ($row_prod['luas_after_replanting'] > 0) {
@@ -403,17 +526,17 @@ if (isset($_GET['sync_blok']) && $_GET['sync_blok'] == 1) {
                             $yield = 0;
                         }
 
-                        foreach ($data_insert_std as $key2 => $row_data) {
-                            $stdlow = $row_data['stdlow'];
-                            if ($row_prod['tt'] == $row_data['tt']) {
-                                if ($yield < $stdlow) {
-                                    $ly = '1';
-                                } else {
-                                    $ly = '0';
-                                }
-                                $update = "UPDATE tbl_produksi_blok set ly$month='$ly' WHERE estate='$estate' AND blok='$blok' AND tahun='$year'";
-                                if (!mysqli_query($conn_monthly, $update)) { $success = false; }
+                        // O(1) lookup by 'tt' instead of nested foreach
+                        $tt_key = $row_prod['tt'];
+                        if (isset($data_insert_std[$tt_key])) {
+                            $stdlow = $data_insert_std[$tt_key]['stdlow'];
+                            if ($yield < $stdlow) {
+                                $ly = '1';
+                            } else {
+                                $ly = '0';
                             }
+                            $update = "UPDATE tbl_produksi_blok set ly$month='$ly' WHERE estate='$estate' AND blok='$blok' AND tahun='$year'";
+                            if (!mysqli_query($conn_monthly, $update)) { $success = false; }
                         }
                     }
                 }
@@ -425,9 +548,101 @@ if (isset($_GET['sync_blok']) && $_GET['sync_blok'] == 1) {
                     mysqli_query($conn_monthly, $sql);
                     mysqli_commit($conn_monthly);
 
+                    // ================ SIMPAN DATA KE db_produksi_aktual_bulanan (FINAL - Replace data sementara WB) ================
+                    echo '<script>document.getElementById("isian").innerHTML = "Menyimpan data final ke db_produksi_aktual_bulanan...";</script>';
+                    if (ob_get_level()) ob_flush();
+                    flush();
+                    
+                    $db_field = 'b' . $month; // kolom bulan (b1, b2, ..., b12)
+                    
+                    $estate_agg = [];
+                    foreach ($merged as $item) {
+                        $est = $item['Unit']; 
+                        if (!isset($estate_agg[$est])) {
+                            $estate_agg[$est] = [
+                                'tonase'  => 0, 
+                                'janjang' => 0,
+                            ];
+                        }
+                        $estate_agg[$est]['tonase']  += (float) $item['ActualProduksiTonase'];
+                        $estate_agg[$est]['janjang'] += (float) $item['ActualProduksiJenjang'];
+                    }
+                    
+                    // 2. Ambil info id_area, id_region, id_lokasi dari db_produksi_aktual_harian
+                    $info_estate = [];
+                    $res_info = mysqli_query($conn, "SELECT estate, id_area, id_region, id_lokasi, ket FROM db_produksi_aktual_harian WHERE tahun='$year' AND periode='$month' AND id_detail='PRDT' GROUP BY estate");
+                    while ($rw = mysqli_fetch_assoc($res_info)) {
+                        $info_estate[$rw['estate']] = $rw;
+                    }
+                    
+                    // 3. Ambil data bulanan yang sudah ada (untuk hitung Total SDBI)
+                    $existing_bulanan = [];
+                    $res_bln = mysqli_query($conn, "SELECT estate, id_detail, $db_field, total FROM db_produksi_aktual_bulanan WHERE tahun='$year' AND id_detail IN ('PRDT','PRDJ')");
+                    while ($rw = mysqli_fetch_assoc($res_bln)) {
+                        $key_eb = $rw['estate'] . '-' . $rw['id_detail'];
+                        $existing_bulanan[$key_eb] = ['value' => (float)$rw[$db_field], 'total' => (float)$rw['total']];
+                    }
+                    
+                    // 4. Insert/Update ke db_produksi_aktual_bulanan
+                    $id_array_blok = [
+                        'PRDT' => ['label' => 'Produksi (Ton)', 'field' => 'tonase', 'divisor' => 1000],
+                        'PRDJ' => ['label' => 'Produksi (Janjang)', 'field' => 'janjang', 'divisor' => 1],
+                    ];
+                    
+                    $t_blok = 0;
+                    $jml_estate = count($estate_agg) * 2; // x2 karena PRDT dan PRDJ
+                    
+                    foreach ($estate_agg as $est => $agg_data) {
+                        foreach ($id_array_blok as $id_detail => $cfg) {
+                            $t_blok++;
+                            $pt_blok = intval($t_blok / $jml_estate * 100) . '%';
+                            echo '<script>
+                                document.getElementById("progress").innerHTML = "<div style=\"width: ' . $pt_blok . '; height:30px; border-radius: 2em; border: 1px solid #089975; box-shadow: 1px 1px 1px 4px #fff; padding: 1px; color: white; font-size: 15px; text-align: right; line-height: 25px; background-color:#006;\">' . $pt_blok . '&nbsp;</div>";
+                                document.getElementById("isian").innerHTML = "Simpan Daily Report ' . $est . ' (' . $id_detail . ') : ' . $t_blok . ' dari ' . $jml_estate . '";
+                            </script>';
+                            if (ob_get_level()) ob_flush();
+                            flush();
+                            
+                            $value_new = $agg_data[$cfg['field']] / $cfg['divisor'];
+                            
+                            // Hitung Total SDBI: total_lama - value_lama_bulan_ini + value_baru
+                            $key_eb = $est . '-' . $id_detail;
+                            $old_value = $existing_bulanan[$key_eb]['value'] ?? 0;
+                            $old_total = $existing_bulanan[$key_eb]['total'] ?? 0;
+                            $new_total = $old_total - $old_value + $value_new;
+                            
+                            $est_escaped = mysqli_real_escape_string($conn, $est);
+                            $info = $info_estate[$est] ?? ['id_area' => '', 'id_region' => '', 'id_lokasi' => '', 'ket' => 'Aktual'];
+                            $detail_label = mysqli_real_escape_string($conn, $cfg['label']);
+                           
+                            $query_final = "INSERT INTO db_produksi_aktual_bulanan SET 
+                                tahun='$year', 
+                                estate='$est_escaped', 
+                                ket='{$info['ket']}', 
+                                id_detail='$id_detail', 
+                                detail='$detail_label',
+                                status='TOTAL', 
+                                id_area='{$info['id_area']}', 
+                                id_region='{$info['id_region']}', 
+                                id_lokasi='{$info['id_lokasi']}',
+                                $db_field='$value_new',
+                                total='$new_total'
+                                ON DUPLICATE KEY UPDATE 
+                                    detail='$detail_label',
+                                    id_area='{$info['id_area']}', 
+                                    id_region='{$info['id_region']}', 
+                                    id_lokasi='{$info['id_lokasi']}',
+                                    $db_field='$value_new',
+                                    total='$new_total'";
+                            
+                            mysqli_query($conn, $query_final) or die('Query error (final bulanan): ' . mysqli_error($conn));
+                        }
+                    }
+                    // ================ END SIMPAN FINAL ================
+
                     echo '<script>
                         document.getElementById("progress").innerHTML = "<div style=\"width: 100%; height:30px; border-radius: 2em; border: 1px solid #089975; box-shadow: 1px 1px 1px 4px #fff; padding: 1px; color: white; font-size: 15px; text-align: right; line-height: 25px; background-color:#006;\">100%&nbsp;</div>";
-                        document.getElementById("isian").innerHTML = "Insert Database Blok Sukses! Halaman akan kembali dalam 2 detik...";
+                        document.getElementById("isian").innerHTML = "Insert Database Blok + Produksi Aktual Bulanan Sukses! Halaman akan kembali dalam 2 detik...";
                         setTimeout(function(){
                             window.location.href = window.location.pathname;
                         }, 2000);
@@ -617,13 +832,7 @@ if (isset($_GET['sync_blok']) && $_GET['sync_blok'] == 1) {
 	echo '</tr>';
 	echo '</thead>';
 	echo '<tbody>';
-	
-	// baris TOTAL di paling atas
-	echo '<tr class="table-secondary fw-bold">';
-	echo '<td colspan="4" style="text-align: left;">TOTAL PRODUKSI (TON)</td>';
-	echo '<td style="text-align: right;">' . $sum_value_ton . '</td>';
-	echo '<td style="text-align: right;">' . $sum_total_ton . '</td>';
-	echo '</tr>';
+
 
 	// Kumpulkan data PRDT saja dan kelompokkan berdasarkan base estate
 	$prdt_rows = [];
@@ -651,8 +860,8 @@ if (isset($_GET['sync_blok']) && $_GET['sync_blok'] == 1) {
 			echo '<td>'.htmlspecialchars($v['ket']).'</td>';
 			echo '<td>' . htmlspecialchars($v['id_detail']) . '</td>';
 			echo '<td>'.htmlspecialchars($v['detail']).'</td>';
-			echo '<td style="text-align: right;">' . $group_value . '</td>';
-			echo '<td style="text-align: right;">' . $group_total . '</td>';
+			echo '<td style="text-align: right;">' . number_format($group_value, 2) . '</td>';
+			echo '<td style="text-align: right;">' . number_format($group_total, 2) . '</td>';
 			echo '</tr>';
 			echo $buffer;
 		} elseif ($prev_base !== '' && $base !== $prev_base) {
@@ -678,8 +887,8 @@ if (isset($_GET['sync_blok']) && $_GET['sync_blok'] == 1) {
 		$buffer .= '<td>' . htmlspecialchars($v['ket']) . '</td>';
 		$buffer .= '<td>' . htmlspecialchars($v['id_detail']) . '</td>';
 		$buffer .= '<td>' . htmlspecialchars($v['detail']) . '</td>';
-		$buffer .= '<td style="text-align: right;">' . htmlspecialchars($v['value']) . '</td>';
-		$buffer .= '<td style="text-align: right;">' . htmlspecialchars($v['total']) . '</td>';
+		$buffer .= '<td style="text-align: right;">' . number_format($val_clean, 2) . '</td>';
+		$buffer .= '<td style="text-align: right;">' . number_format($tot_clean, 2) . '</td>';
 		$buffer .= '</tr>';
 
 		$prev_base = $base;
@@ -692,8 +901,8 @@ if (isset($_GET['sync_blok']) && $_GET['sync_blok'] == 1) {
 		echo '<td>'.htmlspecialchars($v['ket']).'</td>';
 		echo '<td>' . htmlspecialchars($v['id_detail']) . '</td>';
 		echo '<td>'.htmlspecialchars($v['detail']).'</td>';
-		echo '<td style="text-align: right;">' . $group_value . '</td>';
-		echo '<td style="text-align: right;">' . $group_total . '</td>';
+		echo '<td style="text-align: right;">' . number_format($group_value, 2) . '</td>';
+		echo '<td style="text-align: right;">' . number_format($group_total, 2) . '</td>';
 		echo '</tr>';
 	}
 	if (!empty($buffer)) {
@@ -701,6 +910,12 @@ if (isset($_GET['sync_blok']) && $_GET['sync_blok'] == 1) {
 	}
 	
 	echo '</tbody>';
+	echo '<tfoot style="background-color: #e9ecef; font-weight: bold; position: sticky; bottom: 0;">';
+	echo '<tr><td colspan="4" style="text-align:right">TOTAL PRODUKSI (TON):</td>';
+	echo '<td style="text-align: right;">' . number_format($sum_value_ton, 2) . '</td>';
+	echo '<td style="text-align: right;">' . number_format($sum_total_ton, 2) . '</td>';
+	echo '</tr>';
+	echo '</tfoot>';
 	echo '</table></div></div><br>';
 ?>
 <script>

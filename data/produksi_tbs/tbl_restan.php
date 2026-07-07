@@ -106,7 +106,7 @@ if (!isset($_GET['pl']) || $_GET['pl'] == '') {
             <div class="input-group-prepend">
               <span class="input-group-text">Tanggal Laporan</span>
               <input type="text" name="pi" id="pi" class="form-select" value="<?php echo $pi ?>" maxlength="10" readonly />
-            <span class="input-group-text d-none">Tgl HL</span>
+              <span class="input-group-text d-none">Tgl HL</span>
               <input type="text" name="pl" id="pl" class="form-select d-none" value="<?php echo $pl ?>" maxlength="10" readonly />
             </div>
           </div>
@@ -133,13 +133,13 @@ if (!isset($_GET['pl']) || $_GET['pl'] == '') {
             </div>
           </div>
 
-          <!-- <div class="col-md-1">
+          <div class="col-md-1">
             <div class="input-group-prepend">
               <span class="input-group-text" id="indown">Detail</span>
               <span class="input-group-text">
                 <a id="download2" name="download2"><img src="../img/excel-icon.png" class="fa-align-center" style="cursor:pointer; width:20px; height:20px"></a></span>
             </div>
-          </div> -->
+          </div>
 
         </form>
       </div>
@@ -244,22 +244,33 @@ if (!isset($_GET['pl']) || $_GET['pl'] == '') {
   //---------------------------------------------------
   $(document).ready(function() {
     $('#download').click(function() {
+      var pu = $("#pu").val();
+      var pi = $("#pi").val();
+      var pl = $("#pl").val();
       f = document.getElementById('export').value;
       if (f == '') {
         document.getElementById('export').focus();
       } else {
-        var url = "produksi_tbs/excel/excel_tbl_pn_restankbn?pu=<?php echo $pu ?>&pi=<?php echo $pi ?>&pl=<?php echo $pl ?>&ep=" + f;
+        var url = "produksi_tbs/excel/excel_tbl_pn_restankbn?pu=" + pu + "&pi=" + pi + "&pl=" + pl + "&ep=" + f;
         window.location.href = url;
+
       }
     });
 
     $('#download2').click(function() {
-      //f = document.getElementById('export').value;  
-      //if(f==''){
-      //document.getElementById('export').focus();
-      //}else{
-      var url = "../Excel/excel_tbl_pn_restankbn_detail_xlsx?pu=<?php echo $pu ?>&pi=<?php echo $pi ?>&pl=<?php echo $pl ?>"; //&ep=" + f;  
+      var pu = $("#pu").val();
+      var pi = $("#pi").val();
+      var pl = $("#pl").val();
+      // f = document.getElementById('export').value;
+      // if (f == '') {
+      //   document.getElementById('export').focus();
+      // } else {
+      var url = "produksi_tbs/excel/excel_tbl_pn_restankbn_detail?pu=" + pu + "&pi=" + pi + "&pl=" + pl ;
       window.location.href = url;
+      console.log(url);
+      // }
+      // var url = "../Excel/excel_tbl_pn_restankbn_detail_xlsx?pu=<?php echo $pu ?>&pi=<?php echo $pi ?>&pl=<?php echo $pl ?>"; //&ep=" + f;  
+      // window.location.href = url;
       //} 
     });
   });

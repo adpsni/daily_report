@@ -210,7 +210,7 @@ if ($bln1 == 1 or $bln1 == 2 or $bln1 == 3 or $bln1 == 4) {
     </div>
   </section>
   <div class="modal fade" id="keterangan" tabindex="-1">
-    <div class="modal-dialog modal-xl">
+     <div class="modal-dialog">
       <div class="modal-content">
         <div class="modal-header">
           <h5 class="modal-title">Hari Kerja Efektif Tahun <?php echo $thn1 ?>
@@ -296,19 +296,23 @@ if ($bln1 == 1 or $bln1 == 2 or $bln1 == 3 or $bln1 == 4) {
                   } else {
                     $nb = bulan_angka($i);
                   }
-                  $lm = 0;
-                  for ($s = 1; $s <= $x; $s++) {
+                  // $lm = 0;
+                  // for ($s = 1; $s <= $x; $s++) {
                     $sl = mysqli_query($conn, "SELECT * FROM db_tgl WHERE tahun='$thn1' and periode='$i' ");
                     $w = mysqli_num_rows($sl);
-                    $bd = mysqli_query($conn, "SELECT * FROM db_tgl WHERE tahun='$thn1' and periode='$i' and tgl='$s' ");
-                    while ($y = mysqli_fetch_array($bd)) {
-                      if ($y['ket'] == 'M' or $y['ket'] == 'L') {
-                        $lm = $lm + 1;
-                      } else {
-                        $lm = $lm;
-                      }
-                    }
-                  }
+                  //   $bd = mysqli_query($conn, "SELECT * FROM db_tgl WHERE tahun='$thn1' and periode='$i' and tgl='$s' ");
+                  //   while ($y = mysqli_fetch_array($bd)) {
+                  //     if ($y['ket'] == 'M' || $y['ket'] == 'L') {
+                  //       $lm = $lm + 1;
+                  //     } else {
+                  //       $lm = $lm;
+                  //     }
+                  //   }
+                  // }
+                  $f = mysqli_query($conn, "SELECT count(ket) as jumlah FROM db_tgl WHERE tahun='$thn1' and periode='$i' and ket IN('L','M') ");
+                  $fetch_count=mysqli_fetch_assoc($f);
+                  $lm =$fetch_count['jumlah'];
+                  
                   $he = $w - $lm;
                   $tw += $w;
                   $the += $he;

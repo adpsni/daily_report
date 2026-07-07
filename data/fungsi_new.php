@@ -235,6 +235,19 @@ function get_estate($pu)
     }
     return ['data_region' => $rg, 'where' => $where];
 }
+function all_estate($pu)
+{
+    include 'conn.php';
+    $tahun_sekarang = date('Y');
+    $where = '';
+        $db_unit = mysqli_query($conn_master, "SELECT * FROM master_unit_usaha WHERE tahun = '$tahun_sekarang' AND kelompok='Estate'  AND status = 'Y' ORDER BY id_region");
+        $where = "a.nama_provinsi>''";
+    
+    if ($db_unit->num_rows > 0) {
+        $rg = order_unit('All', $db_unit);
+    }
+    return ['data_region' => $rg, 'where' => $where];
+}
 
 function get_estate2($pu)
 {

@@ -36,9 +36,9 @@ $api_bearer    = $token;
 $mh_btec = curl_multi_init();
 $headers = array('Authorization: Bearer ' . $GLOBALS['api_bearer']);
 // $tgl = date('Y-m-d', strtotime($_GET['tgl']));
-$tgl = '2026-05-21';
+$tgl = '2026-07-03';
 $tahun = 2026;
-$mill = 'SRSM';
+$mill = 'LMDM';
 if ($mill == 'ALL') {
   $mill = " MID(nama_unit,4,1)='M' ";
 } else {
@@ -187,7 +187,7 @@ foreach ($combine_detail as $row) {
         $combine_detail_map[$tiket]['list_blok'][] = trim($row['blok']);
     }
 }
-echo json_encode($combine_detail_map, JSON_PRETTY_PRINT);
+// echo json_encode($combine_detail_map, JSON_PRETTY_PRINT);
 // ================================================================================================== stop
 // //===========================================
 // // OPTIMASI: Jalankan BTEC secara PARALEL untuk semua PKS!
@@ -219,6 +219,10 @@ foreach ($btec_handles as $btec) {
     curl_close($btec);
 }
 curl_multi_close($mh_btec);
+
+// Tampilkan data btec_handles ($combine)
+echo json_encode($combine, JSON_PRETTY_PRINT);
+exit;
 
 $response = array();
 $response["rows"] = array();

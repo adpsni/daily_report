@@ -18,19 +18,15 @@ if ($ep == 1) {
 	$km = '.';
 }
 if (!isset($_GET['pu']) || $_GET['pu'] == '') {
-	$pu = 'BGA';
+  $pu = 'BGA';
 } else {
-	$pu = $_GET['pu'];
+  $pu = $_GET['pu'];
 }
-// $pu0 = mysqli_query($conn, "SELECT * FROM db_region WHERE nama_region='$pu' and (em='BGA' or em='REGION' or em='ESTATE')  ");
+// $pu0 = mysqli_query($conn_master, "SELECT * FROM master_unit_usaha WHERE (nama_provinsi='$pu' or class='$pu' or nama_region='$pu' or nama_unit='$pu') AND kelompok='Estate'");
 // if (mysqli_num_rows($pu0) == 0) {
-// 	if ($user_name == 'Administrator' or $user_name == 'Admin') {
-// 		$pu = 'BGA';
-// 	} else {
-// 		$pu = $user_name;
-// 	}
+//   $pu = 'BGA';
 // } else {
-// 	$pu = $pu;
+//   $pu = $pu;
 // }
 if (!isset($_GET['pi']) || $_GET['pi'] == '') {
 	$pi = date("d-m-Y", strtotime("-1 days", $time_sekarang));
@@ -211,67 +207,65 @@ Periode : <?php echo $bln_text . ' ' . $thn1; ?>
 	</thead>
 	<tbody>
 		<?php $no = 0;
-		$tahun_sekarang = date('Y');
-		$data_reg = get_estate($pu);
-		$rg = $data_reg['data_region'];
-		$where = $data_reg['where'];
-		$field = field('Estate');
-		$field_harian = $field['hari'];
-		$field_bulanan = $field['bulan'];
+		 $tahun_sekarang = date('Y');
+                $data_reg = get_estate($pu);
+                $rg = $data_reg['data_region'];
+                $where = $data_reg['where'];
+                $field = field('Estate');
+                $field_harian = $field['hari'];
+                $field_bulanan = $field['bulan'];
 
-		$fields_atp = [];
-		$fields_rtp = [];
-		for ($i = 1; $i <= $bln1; $i++) {
-			$fields_atp[] = "atp_rpt$i";
-			$fields_rtp[] = "rtp_rpt$i";
-		}
-		$sum_atp = implode("+", $fields_atp);
-		$sum_rtp = implode("+", $fields_rtp);
+                $fields_atp = [];
+                $fields_rtp = [];
+                for ($i = 1; $i <= $bln1; $i++) {
+                  $fields_atp[] = "atp_rpt$i";
+                  $fields_rtp[] = "rtp_rpt$i";
+                }
+                $sum_atp = implode("+", $fields_atp);
+                $sum_rtp = implode("+", $fields_rtp);
 
 
-		$tbl_est_ha_tsm_thi = mysqli_query($conn_monthly, "SELECT a.nama_provinsi AS id_lokasi, a.cluster_region, a.class, a.nama_region AS id_region, a.kelompok, a.status, a.nama_unit AS estate, IFNULL(sum_tsm,0) - IFNULL(b.sum_atp,0) AS actual, IFNULL(sum_tsm,0) - IFNULL(b.sum_rtp,0) AS rencana FROM master_data.master_unit_usaha a
+                $tbl_est_ha_tsm_thi = mysqli_query($conn_monthly, "SELECT a.nama_provinsi AS id_lokasi, a.cluster_region, a.class, a.nama_region AS id_region, a.kelompok, a.status, a.nama_unit AS estate, IFNULL(sum_tsm,0) - IFNULL(b.sum_atp,0) AS actual, IFNULL(sum_tsm,0) - IFNULL(b.sum_rtp,0) AS rencana FROM master_data.master_unit_usaha a
                 LEFT JOIN ( SELECT unit, tahun, SUM($bi) AS sum_tsm FROM db_monthly_report.tbl_monthly_estate WHERE tahun='$thn1' AND id_detail='ESTLSTM' GROUP BY unit, tahun) c ON c.unit = a.nama_unit AND c.tahun='$thn1'
                 LEFT JOIN (SELECT unit, tahun, SUM($sum_atp) AS sum_atp, SUM($sum_rtp) AS sum_rtp FROM db_monthly_report.tbl_blok_replanting WHERE tahun='$thn1'GROUP BY unit, tahun) b ON b.unit = a.nama_unit AND b.tahun='$thn1' WHERE a.kelompok='Divisi'AND a.status='Y' AND a.tahun='$tahun_sekarang' AND $where ");
 
-		if ($thn1 == 2025 && $bln1 >= 10) {
-			$tgl_hi = date("Y-m-d", strtotime($pi));
-			$tgl_hl = date("Y-m-d", strtotime($pl));
+                if ($thn1 == 2025 && $bln1 >= 10) {
+                  $tgl_hi = date("Y-m-d", strtotime($pi));
+                  $tgl_hl = date("Y-m-d", strtotime($pl));
 
-			$lhk = lhk_oss($pu, $tgl_hi, $tgl_hl);
-			$tabel_panen_harian_restan =  $lhk['restan_kg'];
-		} elseif ($thn1 > 2025) {
-			$tgl_hi = date("Y-m-d", strtotime($pi));
-			$tgl_hl = date("Y-m-d", strtotime($pl));
+                  $lhk = lhk_oss($pu, $tgl_hi, $tgl_hl);
+                  $tabel_panen_harian_restan =  $lhk['restan_kg'];
+                } elseif ($thn1 > 2025) {
+                  $tgl_hi = date("Y-m-d", strtotime($pi));
+                  $tgl_hl = date("Y-m-d", strtotime($pl));
 
-			$lhk = lhk_oss($pu, $tgl_hi, $tgl_hl);
-			$tabel_panen_harian_restan =  $lhk['restan_kg'];
-		} else {
-			$tabel_panen_harian_restan = mysqli_query($conn, "SELECT $field_harian FROM master_data.master_unit_usaha a INNER JOIN doc_dashboard.db_panen b ON b.estate = a.nama_unit WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND b.tahun='$thn1' and b.periode='$bln1' and b.ket='Aktual' and b.id_detail='RSTN' AND $where");
-		}
+                  $lhk = lhk_oss($pu, $tgl_hi, $tgl_hl);
+                  $tabel_panen_harian_restan =  $lhk['restan_kg'];
+                } else {
+                  $tabel_panen_harian_restan = mysqli_query($conn, "SELECT $field_harian FROM master_data.master_unit_usaha a INNER JOIN doc_dashboard.db_panen b ON b.estate = a.nama_unit WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND b.tahun='$thn1' and b.periode='$bln1' and b.ket='Aktual' and b.id_detail='RSTN' AND $where");
+                }
 
-		$tabel_panen_bulanan_restan = mysqli_query($conn, "SELECT $field_bulanan FROM master_data.master_unit_usaha a INNER JOIN doc_dashboard.db_panen_bln b ON b.estate = a.nama_unit WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND b.tahun='$thn1' and b.ket='Aktual' and b.id_detail='RSTN' AND $where");
+                $tabel_panen_bulanan_restan = mysqli_query($conn, "SELECT $field_bulanan FROM master_data.master_unit_usaha a INNER JOIN doc_dashboard.db_panen_bln b ON b.estate = a.nama_unit WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND b.tahun='$thn1' and b.ket='Aktual' and b.id_detail='RSTN' AND $where");
 
-		$tabel_panen_bulanan_rut = mysqli_query($conn, "SELECT $field_bulanan FROM master_data.master_unit_usaha a INNER JOIN doc_dashboard.db_panen_bln b ON b.estate = a.nama_unit WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND b.tahun='$thn1' and b.ket='Aktual' and b.id_detail='RUTT' AND $where");
-
-		// $tabel_panen_bulanan_lstm = mysqli_query($conn, "SELECT $field_bulanan FROM master_data.master_unit_usaha a INNER JOIN doc_dashboard.db_panen_bln b ON b.estate = a.nama_unit WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND b.tahun='$thn1' and b.ket='Aktual' and b.id_detail='LSTM' AND $where");
+                // $tabel_panen_bulanan_rut = mysqli_query($conn, "SELECT $field_bulanan FROM master_data.master_unit_usaha a INNER JOIN doc_dashboard.db_panen_bln b ON b.estate = a.nama_unit WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND b.tahun='$thn1' and b.ket='Aktual' and b.id_detail='RUTT' AND $where");
 
 
+                $tabel_panen_harian_restan_sdhi = mysqli_query($conn, "SELECT $field_harian FROM master_data.master_unit_usaha a INNER JOIN doc_dashboard.db_panen b ON b.estate = a.nama_unit WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND b.tahun='$thn1' and b.ket='Aktual' and b.id_detail='RSTN' AND $where");
 
-		$tabel_panen_harian_restan_sdhi = mysqli_query($conn, "SELECT $field_harian FROM master_data.master_unit_usaha a INNER JOIN doc_dashboard.db_panen b ON b.estate = a.nama_unit WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND b.tahun='$thn1' and b.ket='Aktual' and b.id_detail='RSTN' AND $where");
+                $fr0 = mysqli_query($conn, "SELECT * FROM db_tgl WHERE tahun='$thn1' ");
+                $data_rut = sph_rut_oss($thn1, 'RUT');
 
-		$fr0 = mysqli_query($conn, "SELECT * FROM db_tgl WHERE tahun='$thn1' ");
-
-		if ($db_unit->num_rows > 0) {
-			$rg = order_unit($pu, $db_unit);
-		}
+                if ($db_unit->num_rows > 0) {
+                  $rg = order_unit($pu, $db_unit);
+                }
 		$data = [];
 		foreach ($rg as $key => $tp) {
 			$data[$key] = $tp;
 			$region = $tp['nama_region'];
 			$no++;
 
-			$rut = get_sum_bi_avarage($bi, $tabel_panen_bulanan_rut, $region);
-			$luas_tsm = get_sum_bi2('actual', $tbl_est_ha_tsm_thi, $region);
+		  $rut = get_sum_bi_avarage('rut_tsm', $data_rut, $region);
+                  $luas_tsm = get_sum_bi2('actual', $tbl_est_ha_tsm_thi, $region);
 			// $luas_tsm = get_sum_bl($bi, $tabel_panen_bulanan_lstm, $region);
 			$data[$key] += ['rut' => $rut, 'luas_tsm' => $luas_tsm];
 
