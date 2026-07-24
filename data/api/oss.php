@@ -172,7 +172,7 @@ function luas_and_puspanen_oss($pu, $hi, $hl)
 {
   $unit = group($pu);
 
-  $url = 'http://dashboard.bumitama.co.id/oss/dashboard/proses/report_lhk?action=pusingan-panen'
+  $url = 'https://dashboard.bumitama.co.id/oss/dashboard/proses/report_lhk?action=pusingan-panen'
     . '&lokasi=' . urlencode($unit['lokasi'])
     . '&group=' . urlencode($unit['group'])
     . '&curr_date=' . $hi
@@ -267,7 +267,7 @@ function taksasi_oss($pu, $hi, $hl)
   // Ambil lokasi dan grup berdasarkan unit
   $unit = group($pu);
 
-  $url = 'http://dashboard.bumitama.co.id/oss/dashboard/proses/report_lhk?action=data-taksasi'
+  $url = 'https://dashboard.bumitama.co.id/oss/dashboard/proses/report_lhk?action=data-taksasi'
     . '&lokasi=' . urlencode($unit['lokasi'])
     . '&group=' . urlencode($unit['group'])
     . '&curr_date=' . $hi
@@ -342,7 +342,7 @@ function lhk_oss($pu, $hi, $hl)
   // Ambil lokasi dan grup berdasarkan unit
   $unit = group($pu);
 
-  $url = 'http://dashboard.bumitama.co.id/oss/dashboard/proses/report_lhk?action=data-lhk'
+  $url = 'https://dashboard.bumitama.co.id/oss/dashboard/proses/report_lhk?action=data-lhk'
     . '&lokasi=' . urlencode($unit['lokasi'])
     . '&group=' . urlencode($unit['group'])
     . '&curr_date=' . $hi
@@ -455,7 +455,7 @@ function lhk_oss($pu, $hi, $hl)
 function pus_blok_oss($pu, $hi, $hl)
 {
   $unit = group($pu);
-  $url = 'http://dashboard.bumitama.co.id/oss/dashboard/proses/report_lhk?action=export-pusingan'
+  $url = 'https://dashboard.bumitama.co.id/oss/dashboard/proses/report_lhk?action=export-pusingan'
     . '&lokasi=' . urlencode($unit['lokasi'])
     . '&group=' . urlencode($unit['group'])
     . '&curr_date=' . $hi
@@ -521,7 +521,7 @@ function produksi_tbs_oss($pu, $hi, $hl)
   // Ambil lokasi dan grup berdasarkan unit
   $unit = group($pu);
 
-  $url = 'http://dashboard.bumitama.co.id/oss/dashboard/proses/report_lhk?action=produksi-tbs'
+  $url = 'https://dashboard.bumitama.co.id/oss/dashboard/proses/report_lhk?action=produksi-tbs'
     . '&lokasi=' . urlencode($unit['lokasi'])
     . '&group=' . urlencode($unit['group'])
     . '&curr_date=' . $hi

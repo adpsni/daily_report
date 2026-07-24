@@ -2114,13 +2114,17 @@ Periode : <?php echo $bln_text . ' ' . $thn1; ?>
 			['type' => '4', 'url' => $url_mutubuah . 'tbl_mb_kontaminasi', 'subject' => 'Kontaminasi', 'sat' => '%'],
 		];
 
-		$tbl_ripe = mysqli_query($conn, "SELECT $field_harian FROM master_data.master_unit_usaha a INNER JOIN doc_dashboard.db_mutubuah b ON b.estate = a.nama_unit WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND b.tahun='$thn1' and b.periode='$bln1' and b.ket='Aktual' and b.id_detail='RPNS' AND $where");
+		$tbl_hke = mysqli_query($conn, "SELECT count(tgl) as hke FROM db_tgl WHERE tahun='$thn1' and periode='$bln1' and ket ='' and tgl<=$w0");
+		$hke = mysqli_fetch_assoc($tbl_hke);
+		$tbl_ripe = mysqli_query($conn, "SELECT * FROM db_mutubuah WHERE tahun='$thn1' and periode='$bln1' and ket='Aktual' and id_detail='RPNS'");
 
-		$tbl_unripe = mysqli_query($conn, "SELECT $field_harian FROM master_data.master_unit_usaha a INNER JOIN doc_dashboard.db_mutubuah b ON b.estate = a.nama_unit WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND b.tahun='$thn1' and b.periode='$bln1' and b.ket='Aktual' and b.id_detail='UNRP' AND $where");
+		// $tbl_ripe = mysqli_query($conn, "SELECT $field_harian FROM master_data.master_unit_usaha a INNER JOIN doc_dashboard.db_mutubuah b ON b.estate = a.nama_unit WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND b.tahun='$thn1' and b.periode='$bln1' and b.ket='Aktual' and b.id_detail='RPNS' AND $where");
 
-		$tbl_brondol = mysqli_query($conn, "SELECT $field_harian FROM master_data.master_unit_usaha a INNER JOIN doc_dashboard.db_mutubuah b ON b.estate = a.nama_unit WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND b.tahun='$thn1' and b.periode='$bln1' and b.ket='Aktual' and b.id_detail='LOSE' AND $where");
+		$tbl_unripe = mysqli_query($conn, "SELECT * FROM db_mutubuah WHERE tahun='$thn1' and periode='$bln1' and ket='Aktual' and id_detail='UNRP'");
 
-		$tbl_kontaminasi = mysqli_query($conn, "SELECT $field_harian FROM master_data.master_unit_usaha a INNER JOIN doc_dashboard.db_mutubuah b ON b.estate = a.nama_unit WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND b.tahun='$thn1' and b.periode='$bln1' and b.ket='Aktual' and b.id_detail='KONT' AND $where");
+		$tbl_brondol = mysqli_query($conn, "SELECT * FROM db_mutubuah WHERE tahun='$thn1' and periode='$bln1' and ket='Aktual' and id_detail='LOSE'");
+
+		$tbl_kontaminasi = mysqli_query($conn, "SELECT * FROM db_mutubuah WHERE tahun='$thn1' and periode='$bln1' and ket='Aktual' and id_detail='KONT'");
 
 		$tbl_ripe_bln = mysqli_query($conn, "SELECT $field_bulanan FROM master_data.master_unit_usaha a INNER JOIN doc_dashboard.db_mutubuah_bln b ON b.estate = a.nama_unit WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND b.tahun='$thn1' and b.ket='Aktual' and b.id_detail='RPNS' AND $where");
 
@@ -2151,19 +2155,20 @@ Periode : <?php echo $bln_text . ' ' . $thn1; ?>
 				}
 				$tg2 = 'tgl' . $m;
 				if ($val['type'] == '1') {
-					$hi = get_esum_hi_avg_mutubuah($tg, $tbl_ripe, $tbl_produksi_harian, $pu);
+					$hi = get_sum_hi_estate($tg, $tbl_ripe, $pu);
+					// $hi = get_esum_hi_avg_mutubuah($tg, $tbl_ripe, $tbl_produksi_harian, $pu);
 					// $hi = get_esum_hi_avg($tg, $tbl_ripe, $pu);
 					$data_quality[$key]['data_tgl'][] = ['hi' => $hi];
 				} elseif ($val['type'] == '2') {
-					$hi = get_esum_hi_avg_mutubuah($tg, $tbl_unripe, $tbl_produksi_harian, $pu);
+					$hi = get_sum_hi_estate($tg, $tbl_unripe, $pu);
 					// $hi = get_esum_hi_avg($tg, $tbl_unripe, $pu);
 					$data_quality[$key]['data_tgl'][] = ['hi' => $hi];
 				} elseif ($val['type'] == '3') {
-					$hi = get_esum_hi_avg_mutubuah($tg, $tbl_brondol, $tbl_produksi_harian, $pu);
+					$hi = get_sum_hi_estate($tg, $tbl_brondol, $pu);
 					// $hi = get_esum_hi_avg($tg, $tbl_brondol, $pu);
 					$data_quality[$key]['data_tgl'][] = ['hi' => $hi];
 				} elseif ($val['type'] == '4') {
-					$hi = get_esum_hi_avg_mutubuah($tg, $tbl_kontaminasi, $tbl_produksi_harian, $pu);
+					$hi = get_sum_hi_estate($tg, $tbl_kontaminasi, $pu);
 					// $hi = get_esum_hi_avg($tg, $tbl_kontaminasi, $pu);
 					$data_quality[$key]['data_tgl'][] = ['hi' => $hi];
 				}
@@ -2190,18 +2195,27 @@ Periode : <?php echo $bln_text . ' ' . $thn1; ?>
 						$val[$i] = $data_bulan_ripe[$i];
 					}
 				}
-
 				$data_bulan = [];
 				foreach ($val as $v) {
 					$data_bulan[] = $v == 0 ? '' : $v;
 				}
-				$hi = get_esum_hi_avg_mutubuah($ptg1, $tbl_ripe, $tbl_produksi_harian, $pu);
-				$hl = get_esum_hi_avg_mutubuah($ptg2, $tbl_ripe, $tbl_produksi_harian, $pu);
-				// $hi = get_esum_hi_avg($ptg1, $tbl_ripe, $pu);
-				// $hl = get_esum_hi_avg($ptg2, $tbl_ripe, $pu);
-				$hasil_ripe = get_esum_tsdhi_sbi_avg($pu, $w0, $tbl_ripe, $bln1, $tbl_ripe_bln);
-				$sdhi = $hasil_ripe['shi'];
-				$sdbi = $hasil_ripe['sbi'];
+				$hi = get_sum_hi_estate($ptg1, $tbl_ripe, $pu);
+				$hl = get_sum_hi_estate($ptg2, $tbl_ripe, $pu);
+				$nshi = get_sum_tsdhi_est($w0, $tbl_ripe, $pu);
+				$sdhi = pembagian($nshi, $hke['hke']);
+
+				$arr_sdbi = $val;
+				$arr_sdbi[] = $sdhi;
+				$sum_sdbi = 0;
+				$cnt_sdbi = 0;
+				foreach ($arr_sdbi as $v) {
+					if ($v > 0) {
+						$sum_sdbi += $v;
+						$cnt_sdbi++;
+					}
+				}
+				$sdbi = $cnt_sdbi > 0 ? $sum_sdbi / $cnt_sdbi : 0;
+
 				$hi_hl = $hi - $hl;
 
 				$data_quality[$key] += ['data_bulan' => $data_bulan, 'hi_hl' => $hi_hl, 'sdhi' => $sdhi, 'sdbi' => $sdbi];
@@ -2232,13 +2246,23 @@ Periode : <?php echo $bln_text . ' ' . $thn1; ?>
 				foreach ($val as $v) {
 					$data_bulan[] = $v == 0 ? '' : $v;
 				}
-				// $hi = get_esum_hi_avg($ptg1, $tbl_unripe, $pu);
-				// $hl = get_esum_hi_avg($ptg2, $tbl_unripe, $pu);
-				$hi = get_esum_hi_avg_mutubuah($ptg1, $tbl_unripe, $tbl_produksi_harian, $pu);
-				$hl = get_esum_hi_avg_mutubuah($ptg2, $tbl_unripe, $tbl_produksi_harian, $pu);
-				$hasil_ripe = get_esum_tsdhi_sbi_avg($pu, $w0, $tbl_unripe, $bln1, $tbl_unripe_bln);
-				$sdhi = $hasil_ripe['shi'];
-				$sdbi = $hasil_ripe['sbi'];
+
+				$hi = get_sum_hi_estate($ptg1, $tbl_unripe, $pu);
+				$hl = get_sum_hi_estate($ptg2, $tbl_unripe, $pu);
+				$nshi = get_sum_tsdhi_est($w0, $tbl_unripe, $pu);
+				$sdhi = pembagian($nshi, $hke['hke']);
+				$arr_sdbi = $val;
+				$arr_sdbi[] = $sdhi;
+				$sum_sdbi = 0;
+				$cnt_sdbi = 0;
+				foreach ($arr_sdbi as $v) {
+					if ($v > 0) {
+						$sum_sdbi += $v;
+						$cnt_sdbi++;
+					}
+				}
+				$sdbi = $cnt_sdbi > 0 ? $sum_sdbi / $cnt_sdbi : 0;
+
 				$hi_hl = $hi - $hl;
 
 				$data_quality[$key] += ['data_bulan' => $data_bulan, 'hi_hl' => $hi_hl, 'sdhi' => $sdhi, 'sdbi' => $sdbi];
@@ -2270,13 +2294,23 @@ Periode : <?php echo $bln_text . ' ' . $thn1; ?>
 					$data_bulan[] = $v == 0 ? '' : $v;
 				}
 
-				// $hi = get_esum_hi_avg($ptg1, $tbl_brondol, $pu);
-				// $hl = get_esum_hi_avg($ptg2, $tbl_brondol, $pu);
-				$hi = get_esum_hi_avg_mutubuah($ptg1, $tbl_brondol, $tbl_produksi_harian, $pu);
-				$hl = get_esum_hi_avg_mutubuah($ptg2, $tbl_brondol, $tbl_produksi_harian, $pu);
-				$hasil_ripe = get_esum_tsdhi_sbi_avg($pu, $w0, $tbl_brondol, $bln1, $tbl_brondol_bln);
-				$sdhi = $hasil_ripe['shi'];
-				$sdbi = $hasil_ripe['sbi'];
+
+				$hi = get_sum_hi_estate($ptg1, $tbl_brondol, $pu);
+				$hl = get_sum_hi_estate($ptg2, $tbl_brondol, $pu);
+				$nshi = get_sum_tsdhi_est($w0, $tbl_brondol, $pu);
+				$sdhi = pembagian($nshi, $hke['hke']);
+				$arr_sdbi = $val;
+				$arr_sdbi[] = $sdhi;
+				$sum_sdbi = 0;
+				$cnt_sdbi = 0;
+				foreach ($arr_sdbi as $v) {
+					if ($v > 0) {
+						$sum_sdbi += $v;
+						$cnt_sdbi++;
+					}
+				}
+				$sdbi = $cnt_sdbi > 0 ? $sum_sdbi / $cnt_sdbi : 0;
+
 				$hi_hl = $hi - $hl;
 
 				$data_quality[$key] += ['data_bulan' => $data_bulan, 'hi_hl' => $hi_hl, 'sdhi' => $sdhi, 'sdbi' => $sdbi];
@@ -2289,7 +2323,6 @@ Periode : <?php echo $bln_text . ' ' . $thn1; ?>
 					$loopB = 'b' . $b;
 					$sum_bulan = get_sum_bi_avarage($loopB, $tbl_kontaminasi_bln, $pu);
 					$data_bulan_kont[] = $sum_bulan;
-
 					$bg[] = $loopB;
 				}
 
@@ -2308,13 +2341,22 @@ Periode : <?php echo $bln_text . ' ' . $thn1; ?>
 					$data_bulan[] = $v == 0 ? '' : $v;
 				}
 
-				// $hi = get_esum_hi_avg($ptg1, $tbl_kontaminasi, $pu);
-				// $hl = get_esum_hi_avg($ptg2, $tbl_kontaminasi, $pu);
-				$hi = get_esum_hi_avg_mutubuah($ptg1, $tbl_kontaminasi, $tbl_produksi_harian, $pu);
-				$hl = get_esum_hi_avg_mutubuah($ptg2, $tbl_kontaminasi, $tbl_produksi_harian, $pu);
-				$hasil_ripe = get_esum_tsdhi_sbi_avg($pu, $w0, $tbl_kontaminasi, $bln1, $tbl_kontaminasi_bln);
-				$sdhi = $hasil_ripe['shi'];
-				$sdbi = $hasil_ripe['sbi'];
+				$hi = get_sum_hi_estate($ptg1, $tbl_kontaminasi, $pu);
+				$hl = get_sum_hi_estate($ptg2, $tbl_kontaminasi, $pu);
+				$nshi = get_sum_tsdhi_est($w0, $tbl_kontaminasi, $pu);
+				$sdhi = pembagian($nshi, $hke['hke']);
+				$arr_sdbi = $val;
+				$arr_sdbi[] = $sdhi;
+				$sum_sdbi = 0;
+				$cnt_sdbi = 0;
+				foreach ($arr_sdbi as $v) {
+					if ($v > 0) {
+						$sum_sdbi += $v;
+						$cnt_sdbi++;
+					}
+				}
+				$sdbi = $cnt_sdbi > 0 ? $sum_sdbi / $cnt_sdbi : 0;
+
 				$hi_hl = $hi - $hl;
 
 				$data_quality[$key] += ['data_bulan' => $data_bulan, 'hi_hl' => $hi_hl, 'sdhi' => $sdhi, 'sdbi' => $sdbi];

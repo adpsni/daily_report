@@ -271,13 +271,14 @@ while ($std2 = mysqli_fetch_array($std)) {
                 LEFT JOIN ( SELECT unit, tahun, SUM($bi) AS sum_tsm FROM db_monthly_report.tbl_monthly_estate WHERE tahun='$thn1' AND id_detail='ESTLSTM' GROUP BY unit, tahun) c ON c.unit = a.nama_unit AND c.tahun='$thn1'
                 LEFT JOIN (SELECT unit, tahun, SUM($sum_atp) AS sum_atp, SUM($sum_rtp) AS sum_rtp FROM db_monthly_report.tbl_blok_replanting WHERE tahun='$thn1'GROUP BY unit, tahun) b ON b.unit = a.nama_unit AND b.tahun='$thn1' WHERE a.kelompok='Divisi'AND a.status='Y' AND a.tahun='$tahun_sekarang' AND $where ");
                 $data_rut = sph_rut_oss($thn1, 'RUT');
-                $tabel_produksi_harian = mysqli_query($conn, "SELECT $field_harian FROM master_data.master_unit_usaha a INNER JOIN doc_dashboard.db_produksi_aktual_harian b ON b.estate = a.nama_unit WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND b.tahun='$thn1' AND b.periode='$bln1' and b.ket='Aktual' and b.id_detail='PRDT' AND $where");
 
-                // $tbl_rut = mysqli_query($conn, "SELECT $field_bulanan FROM master_data.master_unit_usaha a INNER JOIN doc_dashboard.db_panen_bln b ON b.estate = a.nama_unit WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND b.tahun='$thn1' and b.ket='Aktual' and b.id_detail='RUTT' AND $where");
+                $tbl_hke = mysqli_query($conn, "SELECT count(tgl) as hke FROM db_tgl WHERE tahun='$thn1' and periode='$bln1' and ket ='' and tgl<=$w0");
+                $hke = mysqli_fetch_assoc($tbl_hke);
+                $tbl_mtb = mysqli_query($conn, "SELECT * FROM db_mutubuah WHERE tahun='$thn1' and periode='$bln1' and ket='Aktual' and id_detail='OVER'");
 
-                // $tbl_ltsm = mysqli_query($conn, "SELECT $field_bulanan FROM master_data.master_unit_usaha a INNER JOIN doc_dashboard.db_panen_bln b ON b.estate = a.nama_unit WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND b.tahun='$thn1' and b.ket='Aktual' and b.id_detail='LSTM' AND $where");
+                // $tabel_produksi_harian = mysqli_query($conn, "SELECT $field_harian FROM master_data.master_unit_usaha a INNER JOIN doc_dashboard.db_produksi_aktual_harian b ON b.estate = a.nama_unit WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND b.tahun='$thn1' AND b.periode='$bln1' and b.ket='Aktual' and b.id_detail='PRDT' AND $where");
 
-                $t1 = mysqli_query($conn, "SELECT $field_harian FROM master_data.master_unit_usaha a INNER JOIN doc_dashboard.db_mutubuah b ON b.estate = a.nama_unit WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND b.tahun='$thn1' and b.periode='$bln1' and b.ket='Aktual' and b.id_detail='OVER' AND $where");
+                // $t1 = mysqli_query($conn, "SELECT $field_harian FROM master_data.master_unit_usaha a INNER JOIN doc_dashboard.db_mutubuah b ON b.estate = a.nama_unit WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND b.tahun='$thn1' and b.periode='$bln1' and b.ket='Aktual' and b.id_detail='OVER' AND $where");
 
                 $Fatil = mysqli_query($conn, "SELECT $field_bulanan FROM master_data.master_unit_usaha a INNER JOIN doc_dashboard.db_mutubuah_bln b ON b.estate = a.nama_unit WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND b.tahun='$thn1' and b.ket='Aktual' and b.id_detail='OVER' AND $where");
 
@@ -289,9 +290,7 @@ while ($std2 = mysqli_fetch_array($std)) {
                   $region = $val['nama_region'];
                   $no++;
 
-                  // $rut = get_sum_bi_avarage('b1', $tbl_rut, $region);
-                  // $luas_tsm = get_sum_bl($bi, $tbl_ltsm, $region);
-                   $rut = get_sum_bi_avarage('rut_tsm', $data_rut, $region);
+                  $rut = get_sum_bi_avarage('rut_tsm', $data_rut, $region);
                   $luas_tsm = get_sum_bi2('actual', $tbl_est_ha_tsm_thi, $region);
                   $data[$key] += ['rut' => $rut, 'luas_tsm' => $luas_tsm];
 
@@ -305,23 +304,35 @@ while ($std2 = mysqli_fetch_array($std)) {
                   $bgg5 = $data_bulan[4];
                   $data[$key] += ['avn1' => $bgg1, 'avn2' => $bgg2, 'avn3' => $bgg3, 'avn4' => $bgg4, 'avn5' => $bgg5];
 
-                  $nshi = get_mbsum_tsdhi_avg($w0, $t1, $region);
-                  // $hi = get_esum_hi_avg($ptg1, $t1, $region);
-                  // $hl = get_esum_hi_avg($ptg2, $t1, $region);
-                  $hi = get_esum_hi_avg_mutubuah($ptg1, $t1,  $tabel_produksi_harian, $region);
-                  $hl = get_esum_hi_avg_mutubuah($ptg2, $t1,  $tabel_produksi_harian, $region);
+                  $nshi = get_sum_tsdhi_est($w0, $tbl_mtb, $region);
+                  $sdhi = pembagian($nshi, $hke['hke']);
+                  $hi = get_sum_hi_estate($ptg1, $tbl_mtb, $region);
+                  $hl = get_sum_hi_estate($ptg2, $tbl_mtb, $region);
+                  // $hi = get_esum_hi_avg_mutubuah($ptg1, $t1,  $tabel_produksi_harian, $region);
+                  // $hl = get_esum_hi_avg_mutubuah($ptg2, $t1,  $tabel_produksi_harian, $region);
                   //==========================================
+                  // SBI
                   // $sdhi_sdbi = get_esum_sdhi_sdbi_avg_mutubuah($w0, $t1, $tabel_produksi_harian, $region, $bln1, $Fatil);
                   // $sdhi = get_esum_sdhi_avg_mutubuah($w0, $t1, $tabel_produksi_harian, $region);
-                  $rata1 = get_esum_tsdhi_sbi_avg($region, $w0, $t1, $bln1, $Fatil);
-                  // $data[$key] += $rata1;
-                $data[$key] += ['shi' => $rata1['shi'], 'sbi' => $rata1['sbi']];
-
-                  if ($sbl == 0) {
-                    $sbll = 0;
-                  } else {
-                    $sbll = $sbl;
+                  // $rata1 = get_esum_tsdhi_sbi_avg($region, $w0, $t1, $bln1, $Fatil);
+                  // $data[$key] += ['shi' => $rata1['shi'], 'sbi' => $rata1['sbi']];
+                  $arr_sbi = array();
+                  for ($b = 1; $b < $bln1; $b++) {
+                      $loopB = 'b' . $b;
+                      $sum_bulan = get_sum_bi_avarage($loopB, $Fatil, $region);
+                      $arr_sbi[] = $sum_bulan;
                   }
+                  $arr_sbi[] = $sdhi;
+                  $sum_sbi = 0;
+                  $cnt_sbi = 0;
+                  foreach ($arr_sbi as $val) {
+                    if ($val > 0) {
+                      $sum_sbi += $val;
+                      $cnt_sbi++;
+                    }
+                  }
+                  $avg_sbi = $cnt_sbi > 0 ? $sum_sbi / $cnt_sbi : 0;
+                  $data[$key] += ['shi' => $sdhi, 'sbi' => $avg_sbi];
 
 
                   if ($hi == 0 or $hl == 0) {
@@ -344,8 +355,8 @@ while ($std2 = mysqli_fetch_array($std)) {
                   }
                   for ($ms = $wa; $ms <= $wb; $ms++) {
                     $ripe = 'tgl' . $ms;
-                    $ripeness = get_esum_hi_avg_mutubuah($ripe, $t1,  $tabel_produksi_harian, $region);
-                    // $ripeness = get_esum_hi_avg($ripe, $t1, $region);
+                    // $ripeness = get_esum_hi_avg_mutubuah($ripe, $t1,  $tabel_produksi_harian, $region);
+                    $ripeness = get_sum_hi_estate($ripe, $tbl_mtb, $region);
                     $data[$key]['data_ripe'][] = ['ripeness' => $ripeness];
                   }
                 }

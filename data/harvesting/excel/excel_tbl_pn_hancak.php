@@ -226,7 +226,7 @@ Periode : <?php echo $bln_text . ' ' . $thn1; ?>
                 LEFT JOIN ( SELECT unit, tahun, SUM($bi) AS sum_tsm FROM db_monthly_report.tbl_monthly_estate WHERE tahun='$thn1' AND id_detail='ESTLSTM' GROUP BY unit, tahun) c ON c.unit = a.nama_unit AND c.tahun='$thn1'
                 LEFT JOIN (SELECT unit, tahun, SUM($sum_atp) AS sum_atp, SUM($sum_rtp) AS sum_rtp FROM db_monthly_report.tbl_blok_replanting WHERE tahun='$thn1'GROUP BY unit, tahun) b ON b.unit = a.nama_unit AND b.tahun='$thn1' WHERE a.kelompok='Divisi'AND a.status='Y' AND a.tahun='$tahun_sekarang' AND $where ");
 
-		$tbl_rut = mysqli_query($conn, "SELECT $field_bulanan FROM master_data.master_unit_usaha a INNER JOIN doc_dashboard.db_panen_bln b ON b.estate = a.nama_unit WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND b.tahun='$thn1' and b.ket='Aktual' and b.id_detail='RUTT' AND $where");
+		$data_rut = sph_rut_oss($thn1, 'RUT');
 
 		// $tbl_ltsm = mysqli_query($conn, "SELECT $field_bulanan FROM master_data.master_unit_usaha a INNER JOIN doc_dashboard.db_panen_bln b ON b.estate = a.nama_unit WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND b.tahun='$thn1' and b.ket='Aktual' and b.id_detail='LSTM' AND $where");
 
@@ -268,7 +268,7 @@ Periode : <?php echo $bln_text . ' ' . $thn1; ?>
 			$no++;
 			//-----------------------------------------------------------------
 			$luas_tsm = get_sum_bi2('actual', $tbl_est_ha_tsm_thi, $region);
-			$rut = get_sum_bi_avarage($bi, $tbl_rut, $region);
+			$rut = get_sum_bi_avarage('rut_tsm', $data_rut, $region);
 
 			$tgpn = get_tgpn_oss($tbl_tgpn_hi, $region, 'luas_panen_normal');
 			$data[$key] += ['rut' => $rut, 'luas_tsm' => $luas_tsm, 'tgpn' => $tgpn];
@@ -422,8 +422,8 @@ Periode : <?php echo $bln_text . ' ' . $thn1; ?>
 		?>
 			<tr style="border: 1px solid black;font-weight:<?= $tebal ?>">
 				<td class="td" style="position:sticky; left: 0; z-index: 2; vertical-align:middle;text-align:center;background-color:<?= $bb ?>"><?= uk($row['nama_region']); ?></td>
-				<td class="td" style="vertical-align:middle;text-align:right;background-color:<?php echo $bb ?>"><?= $row['rut'] == 0 ? '' : number_format($row['rut'], 2); ?></td>
-				<td class="td" style="vertical-align:middle;text-align:right;background-color:<?php echo $bb ?>"><?= $row['luas_tsm'] == 0 ? '' : number_format($row['luas_tsm'], 0); ?></td>
+				<td class="td" style="vertical-align:middle;text-align:right;background-color:<?= $bb ?>;font-weight:<?= $tebal ?>"><?= $row['rut'] == 0 ? '' : str_replace($tt, $km, $row['rut']); ?></td>
+				<td class="td" style="vertical-align:middle;text-align:right;background-color:<?= $bb ?>;font-weight:<?= $tebal ?>"><?= $row['luas_tsm'] == 0 ? '' : str_replace($tt, $km, $row['luas_tsm']); ?></td>
 				<td class="td" style="vertical-align:middle;text-align:right;color:#03F;background-color:<?= $bb ?>">
 					<?= $row['tgpn'] == 0 ? '' : str_replace($tt, $km, $row['tgpn']); ?></td>
 				<td class="td" style="vertical-align:middle;text-align:right;background-color:<?= $bb ?>"><?= $row['avn1'] == 0 ? '' : str_replace($tt, $km, $row['avn1']); ?></td>

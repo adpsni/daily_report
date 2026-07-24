@@ -202,7 +202,6 @@ Periode : <?php echo $bln_text . ' ' . $thn1; ?>
 	</thead>
 	<tbody>
 		<?php
-		$no = 0;
 		$tahun_sekarang = date('Y');
 		$data_reg = get_estate($pu);
 		$rg = $data_reg['data_region'];
@@ -227,12 +226,12 @@ Periode : <?php echo $bln_text . ' ' . $thn1; ?>
                 LEFT JOIN (SELECT unit, tahun, SUM($sum_atp) AS sum_atp, SUM($sum_rtp) AS sum_rtp FROM db_monthly_report.tbl_blok_replanting WHERE tahun='$thn1'GROUP BY unit, tahun) b ON b.unit = a.nama_unit AND b.tahun='$thn1' WHERE a.kelompok='Divisi'AND a.status='Y' AND a.tahun='$tahun_sekarang' AND $where ");
 
 		$Fatil = mysqli_query($conn, "SELECT $field_bulanan FROM master_data.master_unit_usaha a INNER JOIN doc_dashboard.db_panen_bln b ON b.estate = a.nama_unit WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND b.tahun='$thn1' and b.ket='Aktual' and b.id_detail='PUS9' AND $where");
+		$data_rut = sph_rut_oss($thn1, 'RUT');
+		// $tbl_rut = mysqli_query($conn, "SELECT $field_bulanan FROM master_data.master_unit_usaha a INNER JOIN doc_dashboard.db_panen_bln b ON b.estate = a.nama_unit WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND b.tahun='$thn1' and b.ket='Aktual' and b.id_detail='RUTT' AND $where");
 
-		$tbl_rut = mysqli_query($conn, "SELECT $field_bulanan FROM master_data.master_unit_usaha a INNER JOIN doc_dashboard.db_panen_bln b ON b.estate = a.nama_unit WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND b.tahun='$thn1' and b.ket='Aktual' and b.id_detail='RUTT' AND $where");
+		$tgl_efektif = mysqli_query($conn, "SELECT * FROM db_tgl WHERE tahun='$thn1' and periode='$bln1' and ket='' and tgl <=$w0 ");
+		$countTgl = mysqli_num_rows($tgl_efektif);
 
-		$fr0 = mysqli_query($conn, "SELECT * FROM db_tgl WHERE tahun='$thn1' ");
-   $tgl_efektif = mysqli_query($conn, "SELECT * FROM db_tgl WHERE tahun='$thn1' and periode='$bln1' and ket='' and tgl <=$w0 ");
-                $countTgl = mysqli_num_rows($tgl_efektif);
 		if ($thn1 == 2025 && $bln1 >= 10) {
 			$tgl_hi = date("Y-m-d", strtotime($pi));
 			$tgl_hl = date("Y-m-d", strtotime($pl));
@@ -254,11 +253,12 @@ Periode : <?php echo $bln_text . ' ' . $thn1; ?>
 			$region = $val['nama_region'];
 
 			$luas_tsm = get_sum_bi2('actual', $tbl_est_ha_tsm_thi, $region);
-			$rut = get_sum_bi_avarage($bi, $tbl_rut, $region);
+			// $rut = get_sum_bi_avarage($bi, $tbl_rut, $region);
+			$rut = get_sum_bi_avarage('rut_tsm', $data_rut, $region);
 			$data[$key] += ['rut' => $rut, 'luas_tsm' => $luas_tsm];
 
 			// HISTORI PERTANGGAL
-			
+
 			for ($ms = $wa; $ms <= $wb; $ms++) {
 				$ripe = 'tgl' . $ms;
 				if ($ms == 1) {
@@ -281,8 +281,25 @@ Periode : <?php echo $bln_text . ' ' . $thn1; ?>
 			// $test = tgl(01);
 			$hi = get_sum_hi($ptg1, $t1, $region);
 			$hl = get_sum_hi($ptg2, $t1, $region);
-		 $nshi = get_sum_tsdhi_hke($tgl_efektif, $t1, $region);
-                  $shi = pembagian($nshi, $countTgl);
+			$nshi = get_sum_tsdhi_hke($tgl_efektif, $t1, $region);
+			$shi = pembagian($nshi, $countTgl);
+			// $nshi = get_sum_tsdhi($w0, $t1, $region);
+
+			// $jshi = 0;
+			// for ($ns = 1; $ns <= $w0; $ns++) {
+
+
+			//   $tgl = 'tgl' . $ns;
+			//   $n0 = get_sum_hi($tgl, $t1, $region);
+
+			//   if ($n0 == 0) {
+			//     $jshi = $jshi;
+			//   } else {
+			//     $jshi++;
+			//   }
+			// }
+
+			// $shi = pembagian($nshi, $jshi);
 			$data[$key] += ['shi' => $shi];
 
 			$x = 31;
@@ -375,8 +392,8 @@ Periode : <?php echo $bln_text . ' ' . $thn1; ?>
 
 			<tr style="border: 1px solid black">
 				<td class="td" style="vertical-align:middle;text-align:center;background-color:<?php echo $bb ?>;font-weight:<?= $tebal ?>"><?= uk($row['nama_region']) ?></td>
-				<td class="td" style="vertical-align:middle;text-align:right;background-color:<?= $bb ?>;font-weight:<?= $tebal ?>"><?= $row['rut'] == 0 ? '' : number_format($row['rut'], 2); ?></td>
-				<td class="td" style="vertical-align:middle;text-align:right;background-color:<?= $bb ?>;font-weight:<?= $tebal ?>"><?= $row['luas_tsm'] == 0 ? '' : number_format($row['luas_tsm'], 0); ?></td>
+				<td class="td" style="vertical-align:middle;text-align:right;background-color:<?= $bb ?>;font-weight:<?= $tebal ?>"><?= $row['rut'] == 0 ? '' : str_replace($tt, $km, $row['rut']); ?></td>
+				<td class="td" style="vertical-align:middle;text-align:right;background-color:<?= $bb ?>;font-weight:<?= $tebal ?>"><?= $row['luas_tsm'] == 0 ? '' : str_replace($tt, $km, $row['luas_tsm']); ?></td>
 				<td class="td" style="vertical-align:middle;text-align:right;background-color:<?= $bb ?>;font-weight:<?= $tebal ?>"><?= $row['hbg1'] == 0 ? '' : str_replace($tt, $km, $row['hbg1']); ?></td>
 				<td class="td" style="vertical-align:middle;text-align:right;background-color:<?= $bb ?>;font-weight:<?= $tebal ?>"><?= $row['hbg2'] == 0 ? '' : str_replace($tt, $km, $row['hbg2']); ?></td>
 				<td class="td" style="vertical-align:middle;text-align:right;background-color:<?= $bb ?>;font-weight:<?= $tebal ?>"><?= $row['hbg3'] == 0 ? '' : str_replace($tt, $km, $row['hbg3']); ?></td>

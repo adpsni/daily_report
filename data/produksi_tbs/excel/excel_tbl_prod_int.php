@@ -1,6 +1,6 @@
 <?php
 include '../../conn.php';
-include '../../comp_ip.php';
+include '../../api/oss.php';
 include '../../fungsi_new.php';
 $time_sekarang = time();
 
@@ -229,7 +229,7 @@ Periode : <?php echo $bln_text . ' ' . $thn1; ?>
 
     $tabel_panen_bulanan = mysqli_query($conn, "SELECT $field_bulanan FROM master_data.master_unit_usaha a INNER JOIN doc_dashboard.db_panen_bln b ON b.estate = a.nama_unit WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND b.tahun='$thn1' and b.ket='Aktual' and b.id_detail='LSTM' AND $where");
 
-    $tabel_pb_rut = mysqli_query($conn, "SELECT $field_bulanan FROM master_data.master_unit_usaha a INNER JOIN doc_dashboard.db_panen_bln b ON b.estate = a.nama_unit WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND b.tahun='$thn1' and b.ket='Aktual' and b.id_detail='RUTT' AND $where");
+    $data_rut = sph_rut_oss($thn1, 'RUT');
 
     $data = [];
     $atlsdbi = 0;
@@ -242,7 +242,7 @@ Periode : <?php echo $bln_text . ' ' . $thn1; ?>
       $luas = get_sum_bi2('actual', $tbl_est_ha_tsm_thi, $region);
       // $luas = get_sum_bi2($bi, $tabel_panen_bulanan, $region);
       $data[$key] += ['luas' => $luas];
-      $rut = get_sum_bi_avarage($bi, $tabel_pb_rut, $region);
+    	$rut = get_sum_bi_avarage('rut_tsm', $data_rut, $region);
       $data[$key] += ['rutt' => $rut];
 
       $tsbbc = bbc($bln1, $tabel_produksi_budget_bulanan_prst, $region);

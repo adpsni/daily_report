@@ -1,6 +1,6 @@
 <?php
 include '../../conn.php';
-include '../../comp_ip.php';
+include '../../api/oss.php';
 include '../../fungsi_new.php';
 $time_sekarang = time();
 
@@ -390,8 +390,7 @@ Periode : <?php echo $bln_text . ' ' . $thn1; ?>
                 LEFT JOIN ( SELECT unit, tahun, SUM($bi) AS sum_tsm FROM db_monthly_report.tbl_monthly_estate WHERE tahun='$thn1' AND id_detail='ESTLSTM' GROUP BY unit, tahun) c ON c.unit = a.nama_unit AND c.tahun='$thn1'
                 LEFT JOIN (SELECT unit, tahun, SUM($sum_atp) AS sum_atp, SUM($sum_rtp) AS sum_rtp FROM db_monthly_report.tbl_blok_replanting WHERE tahun='$thn1'GROUP BY unit, tahun) b ON b.unit = a.nama_unit AND b.tahun='$thn1' WHERE a.kelompok='Divisi'AND a.status='Y' AND a.tahun='$tahun_sekarang' AND $where ");
 
-    $tabel_pb_rut = mysqli_query($conn, "SELECT $field_bulanan FROM master_data.master_unit_usaha a INNER JOIN doc_dashboard.db_panen_bln b ON b.estate = a.nama_unit WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND b.tahun='$thn1' and b.ket='Aktual' and b.id_detail='RUTT' AND $where");
-
+      $data_rut = sph_rut_oss($thn1, 'RUT');
     $tabel_produksi_harian = mysqli_query($conn, "SELECT $field_harian FROM master_data.master_unit_usaha a INNER JOIN doc_dashboard.db_produksi_aktual_harian b ON b.estate = a.nama_unit WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND b.tahun='$thn1' and b.periode='$bln1' and b.ket='Aktual' and b.id_detail='PRDT' AND $where");
 
     $tabel_produksi_bulanan = mysqli_query($conn, "SELECT $field_bulanan FROM master_data.master_unit_usaha a INNER JOIN doc_dashboard.db_produksi_aktual_bulanan b ON b.estate = a.nama_unit WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND b.tahun='$thn1' and b.ket='Aktual' and b.id_detail='PRDT' AND $where");
@@ -416,7 +415,7 @@ Periode : <?php echo $bln_text . ' ' . $thn1; ?>
       $region = $tp['nama_region'];
       $no++;
 
-      $rut = get_sum_bi_avarage($bi, $tabel_pb_rut, $region);
+     	$rut = get_sum_bi_avarage('rut_tsm', $data_rut, $region);
       $data[$key] += ['rut' => $rut];
       $luas = get_sum_bi2('actual', $tbl_est_ha_tsm_thi, $region);
       // $luas = get_sum_bl('b' . $bln1, $tabel_panen_bulan, $region);

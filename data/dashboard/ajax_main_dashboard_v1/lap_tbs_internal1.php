@@ -96,6 +96,7 @@ $sbl = sdbl($bln1);
             $tgl_hl = date("Y-m-d", strtotime($pl));
 
             $data_lhk = lhk_oss($pu, $tgl_hi, $tgl_hl);
+       
             $tbl_restan =  $data_lhk['restan_kg'];
           } else {
             $tbl_restan = mysqli_query($conn_master, "SELECT $field_harian FROM master_data.master_unit_usaha a INNER JOIN doc_dashboard.db_panen b ON b.estate = a.nama_unit WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND b.tahun='$thn1' and b.periode='$bln1' and b.ket='Aktual' and b.id_detail='RSTN' AND $where");

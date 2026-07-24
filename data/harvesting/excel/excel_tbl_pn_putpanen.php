@@ -251,7 +251,7 @@ Periode : <?php echo $bln_text . ' ' . $thn1; ?>
 
 		$tkpn = mysqli_query($conn, "SELECT $field_harian FROM master_data.master_unit_usaha a INNER JOIN doc_dashboard.db_panen b ON b.estate = a.nama_unit WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND b.tahun='$thn1' and b.ket='Aktual' and b.id_detail='TKPN'AND $where");
 
-		$tbl_rut = mysqli_query($conn, "SELECT $field_bulanan FROM master_data.master_unit_usaha a INNER JOIN doc_dashboard.db_panen_bln b ON b.estate = a.nama_unit WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND b.tahun='$thn1' and b.ket='Aktual' and b.id_detail='RUTT'AND $where");
+$data_rut = sph_rut_oss($thn1, 'RUT');
 
 		// $tbl_ltsm = mysqli_query($conn, "SELECT $field_bulanan FROM master_data.master_unit_usaha a INNER JOIN doc_dashboard.db_panen_bln b ON b.estate = a.nama_unit WHERE a.kelompok='Divisi' AND a.status='Y' AND a.tahun = '$tahun_sekarang' AND b.tahun='$thn1' and b.ket='Aktual' and b.id_detail='LSTM'AND $where");
 		if ($thn1 == 2025 && $bln1 >= 10) {
@@ -282,7 +282,7 @@ Periode : <?php echo $bln_text . ' ' . $thn1; ?>
 
 			//----------------------------------------------------------------- Tk yang dijumlah Output = (Ton/TK)
 			$luas_tsm = get_sum_bi2('actual', $tbl_est_ha_tsm_thi, $region);
-			$rut = get_sum_bi_avarage($bi, $tbl_rut, $region);
+		$rut = get_sum_bi_avarage('rut_tsm', $data_rut, $region);
 			$data[$key] += ['rut' => $rut, 'luas_tsm' => $luas_tsm];
 
 			$phi = get_sum_hi($ptg1, $t1, $region);
@@ -426,8 +426,8 @@ Periode : <?php echo $bln_text . ' ' . $thn1; ?>
 		?>
 			<tr style="border: 1px solid black;font-weight:<?php echo $tebal ?>">
 				<td class="td" style="position:sticky; left: 0; z-index: 2; vertical-align:middle;text-align:center;background-color:<?php echo $bb ?>"><?php echo uk($row['nama_region']); ?></td>
-				<td class="td" style="vertical-align:middle;text-align:right;background-color:<?php echo $bb ?>"><?= $row['rut'] == 0 ? '' : number_format($row['rut'], 2); ?></td>
-				<td class="td" style="vertical-align:middle;text-align:right;background-color:<?php echo $bb ?>"><?= $row['luas_tsm'] == 0 ? '' : number_format($row['luas_tsm'], 0); ?></td>
+				<td class="td" style="vertical-align:middle;text-align:right;background-color:<?= $bb ?>;font-weight:<?= $tebal ?>"><?= $row['rut'] == 0 ? '' : str_replace($tt, $km, $row['rut']); ?></td>
+				<td class="td" style="vertical-align:middle;text-align:right;background-color:<?= $bb ?>;font-weight:<?= $tebal ?>"><?= $row['luas_tsm'] == 0 ? '' : str_replace($tt, $km, $row['luas_tsm']); ?></td>
 				<td class="td" style="vertical-align:middle;text-align:right;background-color:<?= $bb ?>"><?= $row['hbg1'] == 0 ? '' : str_replace($tt, $km, $row['hbg1']); ?></td>
 				<td class="td" style="vertical-align:middle;text-align:right;background-color:<?= $bb ?>"><?= $row['hbg2'] == 0 ? '' : str_replace($tt, $km, $row['hbg2']); ?></td>
 				<td class="td" style="vertical-align:middle;text-align:right;background-color:<?= $bb ?>"><?= $row['hbg3'] == 0 ? '' : str_replace($tt, $km, $row['hbg3']); ?></td>

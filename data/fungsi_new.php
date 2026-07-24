@@ -240,9 +240,9 @@ function all_estate($pu)
     include 'conn.php';
     $tahun_sekarang = date('Y');
     $where = '';
-        $db_unit = mysqli_query($conn_master, "SELECT * FROM master_unit_usaha WHERE tahun = '$tahun_sekarang' AND kelompok='Estate'  AND status = 'Y' ORDER BY id_region");
-        $where = "a.nama_provinsi>''";
-    
+    $db_unit = mysqli_query($conn_master, "SELECT * FROM master_unit_usaha WHERE tahun = '$tahun_sekarang' AND kelompok='Estate'  AND status = 'Y' ORDER BY id_region");
+    $where = "a.nama_provinsi>''";
+
     if ($db_unit->num_rows > 0) {
         $rg = order_unit('All', $db_unit);
     }
@@ -3289,7 +3289,7 @@ function get_sum_bi_ancak($bln, $tbl, $pu)
 
 function get_sum_bi_avarage($bln, $tbl, $pu)
 {
-     if (is_array($tbl)) {
+    if (is_array($tbl)) {
         $a = count($tbl) - 1;
     } elseif (is_object($tbl) && property_exists($tbl, 'num_rows')) {
         $a = $tbl->num_rows - 1;
@@ -3724,12 +3724,12 @@ function get_sum_tsdhi_hke($tbl_hke, $tbl, $pu)
     $hasil = 0;
     foreach ($tbl as $b => $pt1) {
         // Jumlahkan tgl1 sampai tglN sesuai $w0
-         $tg = 0;
+        $tg = 0;
         foreach ($tbl_hke as $data) {
             $key = 'tgl' . $data['tgl'];
             $tg += isset($pt1[$key]) ? (float)$pt1[$key] : 0;
         }
-       
+
         // Cek lokasi sesuai kondisi
         if ($pu == 'BGA' && in_array($pt1['id_lokasi'], ['KALTENG', 'KALBAR', 'RIAU'])) {
             $lp += $tg;
@@ -3926,7 +3926,39 @@ function get_sum_tsdhi3($w0, $tbl, $tbl2, $pu)
 }
 
 
+function get_sum_tsdhi_est($w0, $tbl, $pu)
+{
+    // Hitung total data
+    if (is_array($tbl)) {
+        $a = count($tbl) - 1;
+    } elseif (is_object($tbl) && property_exists($tbl, 'num_rows')) {
+        $a = $tbl->num_rows - 1;
+    } else {
+        $a = 0;
+    }
 
+    $lp = 0;
+    $hasil = 0;
+    foreach ($tbl as $b => $pt1) {
+        // Jumlahkan tgl1 sampai tglN sesuai $w0
+        $tg = 0;
+        for ($i = 1; $i <= $w0; $i++) {
+            $key = 'tgl' . $i;
+            $tg += isset($pt1[$key]) ? (float)$pt1[$key] : 0;
+        }
+
+        // Cek lokasi sesuai kondisi
+        if ($pu == $pt1['estate']) {
+            $lp += $tg;
+        }
+
+        if ($b == $a) {
+            $hasil = $lp;
+        }
+    }
+
+    return $hasil;
+}
 
 function get_sum_sbi($bln1, $tbl, $pu)
 {
@@ -4067,7 +4099,27 @@ function get_sum_hi_3($ptg1, $tbl, $tbl2, $pu)
 }
 
 
+function get_sum_hi_estate($ptg1, $tbl, $pu)
+{
+    if (is_array($tbl)) {
+        $long = count($tbl) - 1;
+    } elseif (is_object($tbl) && property_exists($tbl, 'num_rows')) {
+        $long = $tbl->num_rows - 1;
+    } else {
+        $long = 0;
+    }
+    $prhi = 0;
+    foreach ($tbl as $kk => $l) {
+        if ($pu == $l['estate']) {
+            $prhi += (float)$l[$ptg1];
+        }
+        if ($kk === $long) {
+            $hi = $prhi;
+        }
+    }
 
+    return $hi;
+}
 
 
 function get_sum_hi_hl($ptg1, $ptg2, $tbl, $region)
@@ -4798,7 +4850,7 @@ function get_sum_bi($bi, $tbl, $pu)
 
 function get_sum_bi2($bi, $tbl, $region)
 {
-       if (is_array($tbl)) {
+    if (is_array($tbl)) {
         $long = count($tbl) - 1;
     } elseif (is_object($tbl) && property_exists($tbl, 'num_rows')) {
         $long = $tbl->num_rows - 1;
@@ -4806,7 +4858,7 @@ function get_sum_bi2($bi, $tbl, $region)
         $long = 0;
     }
     $prhi = 0;
- 
+
     foreach ($tbl as $kk => $pt1) {
         if ($region == 'BGA' && ($pt1['id_lokasi'] == 'KALTENG' || $pt1['id_lokasi'] == 'KALBAR' || $pt1['id_lokasi'] == 'RIAU')) {
             $prhi += (float)$pt1[$bi];
